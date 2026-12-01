@@ -30,4 +30,4 @@ The current no-voice MP4 has timed Bengali captions representing the supplied re
 
 ## Composition
 
-A high-contrast cold-open poses “১ পণ্য / ৩ বিজ্ঞাপনের হুক?”, then shows a handwritten notebook product and three self-authored sample marketing hooks for gift, journaling and task-list audiences. The final prompt “আপনার পণ্য কী? কমেন্টে বলুন।” invites a specific comment and the closing artwork echoes the first frame for a soft loop. The sample copy is illustrative, not a claim of sales results.
+A high-contrast cold-open poses “১ পণ্য / ফ্রি AI → ৩টি হুক?”, then explicitly shows the AI prompt for a handmade notebook and three buyer angles. The next scene is labelled as AI draft hooks and displays the sample copy for gift, journaling and task-list audiences. The narration script and on-screen captions use the same sequence and wording. The final prompt “আপনার পণ্য কী? কমেন্টে বলুন।” invites a specific comment and the closing artwork echoes the first frame for a soft loop. The sample copy is illustrative, not a claim of sales results.

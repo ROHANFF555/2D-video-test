@@ -217,7 +217,7 @@ def scene_hook(img, t):
         rounded(d,(x-54,492+lift,x+54,602+lift),23,(17,37,53,245),c,3)
         tiny_icon(d,kind,x,547+lift,c,0.67)
     draw_text(img,"১ পণ্য",360,225,int(72*pulse),WHITE,640,True)
-    draw_text(img,"৩ বিজ্ঞাপনের হুক?",360,325,int(50*pulse),LIME,660,True)
+    draw_text(img,"ফ্রি AI → ৩টি হুক?",360,325,int(46*pulse),LIME,660,True)
     # arrows connect one product to three distinct audience cards
     d.line((360,458,360,480),fill=LIME,width=4)
     d.polygon([(350,474),(370,474),(360,486)],fill=LIME)
@@ -231,22 +231,25 @@ def scene_hook(img, t):
 def scene_prompt(img, t):
     d=ImageDraw.Draw(img)
     top_label(img)
-    draw_text(img,"পণ্য + ক্রেতার ধরন",360,200,42,WHITE,660)
+    draw_text(img,"AI-কে এই প্রম্পট দিন",360,200,42,WHITE,660)
     card(img,(72,300,648,745),PANEL,(49,76,96),32,2)
     notebook_icon(d,360,404,0.93,LIME)
     rounded(d,(128,510,592,685),22,(8,19,32,255),(43,69,87,255),2)
-    draw_text(img,"পণ্য: হাতে বানানো নোটবুক",360,540,29,CYAN,420)
-    draw_text(img,"কার জন্য? উপহার • ভাবনা • কাজ",360,595,28,WHITE,450)
-    # blinking cursor / typed prompt cue
+    draw_text(img,"পণ্য: হাতে বানানো নোটবুক",360,526,27,CYAN,430)
+    draw_text(img,"ক্রেতা: উপহার • লেখা • কাজ",360,568,26,WHITE,430)
+    draw_text(img,"তিন ধরনের হুক লিখুন",360,610,25,LIME,430)
+    # Blinking cursor and send arrow make the AI-prompt action unmistakable.
     if int(t*5)%2 == 0:
-        d.rounded_rectangle((160,655,167,677),radius=3,fill=LIME)
-    draw_text(img,"একটি তথ্য, তিনটি আলাদা দৃষ্টিকোণ",360,794,29,MUTED,630)
+        d.rounded_rectangle((170,653,177,675),radius=3,fill=LIME)
+    rounded(d,(505,698,609,741),20,(213,255,81,255),None)
+    draw_text(img,"পাঠান →",557,705,21,BG,95)
+    draw_text(img,"ফ্রি এআই চ্যাটে পণ্য + ক্রেতা লিখুন",360,794,27,MUTED,630)
 
 
 def scene_examples(img, t):
     d=ImageDraw.Draw(img)
     top_label(img)
-    draw_text(img,"একই নোটবুক—তিনটি কারণ",360,190,40,WHITE,660)
+    draw_text(img,"AI-এর ৩টি হুকের খসড়া",360,190,38,WHITE,660)
     data=[
         ("উপহার", "নিজের হাতে বানানো,\nমন থেকে দেওয়া উপহার।", "gift", CYAN),
         ("ভাবনা লেখা", "ভাবনাগুলোকে রাখুন\nএক সুন্দর পাতায়।", "write", LIME),
@@ -280,7 +283,7 @@ def scene_payoff(img, t):
     add_glow(img,(360,520),202,LIME,36)
     notebook_icon(d,360,460,1.15,LIME)
     draw_text(img,"একই পণ্য",360,590,int(50*sc),WHITE,650,True)
-    draw_text(img,"৩ আলাদা ক্রেতার কথা",360,666,int(41*sc),LIME,650,True)
+    draw_text(img,"এআই দিল তিনটি খসড়া হুক",360,666,int(38*sc),LIME,650,True)
     # count ticks build from one to three
     for i in range(3):
         col=[CYAN,LIME,CORAL][i]
@@ -296,9 +299,9 @@ def scene_cta(img, t):
     top_label(img)
     # Cards fold back into the opening's three-tile motif for a gentle loop cue.
     notebook_icon(d,360,465,1.0,LIME)
-    draw_text(img,"তোমার পণ্যের নাম?",360,605,45,WHITE,660,True)
+    draw_text(img,"আপনার পণ্য কী?",360,605,45,WHITE,660,True)
     rounded(d,(176,703,544,780),31,(213,255,81,255),None)
-    draw_text(img,"কমেন্টে বলো",360,718,31,BG,340)
+    draw_text(img,"কমেন্টে বলুন",360,718,31,BG,340)
     # orbital dots drift toward the same three-card line from the opening.
     for i,(x,c) in enumerate([(218,CYAN),(360,LIME),(502,CORAL)]):
         y=895+math.sin(t*5+i*2)*5
@@ -310,10 +313,10 @@ def scene_cta(img, t):
 
 def caption_for(t):
     cues=[
-        (0.00,2.28,"এক পণ্য, তিন রকম\nবিজ্ঞাপনের হুক!"),
-        (2.28,4.42,"ফ্রি এআই চ্যাটে, পণ্যের নাম\nআর ক্রেতার ধরন লিখুন।"),
-        (4.42,8.45,"এই নোটবুক—উপহার, ভাবনা লেখা,\nকিংবা কাজের তালিকার জন্য।"),
-        (8.45,10.72,"একই পণ্য, তিন আলাদা বার্তা।"),
+        (0.00,2.28,"এক পণ্য থেকে, তিনটি\nবিজ্ঞাপনের হুক!"),
+        (2.28,4.42,"ফ্রি এআই চ্যাটে লিখুন:\nনোটবুক, তিন ক্রেতার ধরন।"),
+        (4.42,8.45,"উপহার, লেখা, কাজ—\nপ্রতিটির জন্য আলাদা হুক।"),
+        (8.45,10.72,"একই পণ্য, এআই দিল\nতিনটি খসড়া হুক।"),
         (10.72,12.55,"আপনার পণ্য কী?\nকমেন্টে বলুন।"),
     ]
     for a,b,s in cues:
