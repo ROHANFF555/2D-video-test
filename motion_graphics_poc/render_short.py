@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""Render a 13-second Bengali 2D marketing Short. Original vector-style art and music.
+
+Usage:
+  python render_short.py --output ../outputs/teaser_no_voice.mp4
+  python render_short.py --voice /path/to/recording.wav --output ../outputs/final.mp4
+
+The draft renders at 720x1280 / 30 fps to keep memory use low. Text is shaped with
+HarfBuzz and rasterized glyph-by-glyph through FreeType so Bengali conjuncts stay joined.
+"""
+from __future__ import annotations
+import argparse
+import math
+import os
+import subprocess
+import sys
+import wave
+from functools import lru_cache
+from pathlib import Path
+
+import freetype
+import imageio_ffmpeg
+import numpy as np
+import uharfbuzz as hb
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parent
+FONT_PATH = ROOT / "assets" / "NotoSansBengali.ttf"
+W, H, FPS, DURATION = 720, 1280, 30, 13.0
+FRAMES = round(FPS * DURATION)
+BG = (7, 15, 28)
+PANEL = (15, 29, 48)
+PANEL2 = (19, 39, 59)
+WHITE = (245, 248, 255)
+MUTED = (158, 179, 198)
+LIME = (213, 255, 81)
+CYAN = (74, 224, 229)
+CORAL = (255, 122, 103)
+PURPLE = (168, 135, 255)
+
+FONT_DATA = FONT_PATH.read_bytes()
+HB_FACE = hb.Face(hb.Blob(FONT_DATA), 0)
+HB_FONT = hb.Font(HB_FACE)
+HB_FONT.scale = (HB_FACE.upem, HB_FACE.upem)
+FT_FACE = freetype.Face(str(FONT_PATH))
+
+
+def clamp(x, lo=0.0, hi=1.0):
+    return max(lo, min(hi, x))
+
+
+def smooth(x):
+    x = clamp(x)
+    return x * x * (3 - 2 * x)
+
+
+def pop(x):
+    x = clamp(x)
+    c1, c3 = 1.70158, 2.70158
+    return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
+
+
+@lru_cache(maxsize=1024)
+def shaped_mask(text: str, size: int):
+    """Return a shaped grayscale mask using HarfBuzz glyph IDs + FreeType bitmaps."""
+    lines = text.split("\n")
+    line_records = []
+    widest, total_height = 0, 0
+    scale = size / HB_FACE.upem
+    FT_FACE.set_pixel_sizes(0, size)
+    for line in lines:
+        buf = hb.Buffer()
+        buf.add_str(line)
+        buf.guess_segment_properties()
+        hb.shape(HB_FONT, buf)
+        infos, positions = buf.glyph_infos, buf.glyph_positions
+        advance = sum(p.x_advance for p in positions) * scale
+        baseline = total_height + int(size * 0.94)
+        glyph_records = []
+        min_x, max_x = 0, advance
+        min_y, max_y = total_height, total_height + int(size * 1.35)
+        pen_x = 0.0
+        for info, pos in zip(infos, positions):
+            FT_FACE.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_NORMAL)
+            g = FT_FACE.glyph
+            bm = g.bitmap
+            if bm.width and bm.rows:
+                raw = bytes(bm.buffer)
+                pitch = bm.pitch
+                # FreeType grayscale glyphs are normally 8-bit, one byte per pixel.
+                glyph = Image.frombytes("L", (bm.width, bm.rows), raw, "raw", "L", pitch, 1)
+                gx = pen_x + pos.x_offset * scale + g.bitmap_left
+                gy = baseline - pos.y_offset * scale - g.bitmap_top
+                gx, gy = int(round(gx)), int(round(gy))
+                glyph_records.append((glyph, gx, gy))
+                min_x, max_x = min(min_x, gx), max(max_x, gx + bm.width)
+                min_y, max_y = min(min_y, gy), max(max_y, gy + bm.rows)
+            pen_x += pos.x_advance * scale
+        line_records.append((glyph_records, int(round(advance)), min_x, max_x, min_y, max_y))
+        widest = max(widest, int(math.ceil(max_x - min_x)))
+        total_height += int(size * 1.32)
+    mask = Image.new("L", (max(1, widest + 4), max(1, total_height)), 0)
+    yoff = 0
+    for glyph_records, advance, min_x, max_x, min_y, max_y in line_records:
+        line_width = max_x - min_x
+        xoff = int(round((widest - line_width) / 2 - min_x + 2))
+        for glyph, gx, gy in glyph_records:
+            mask.paste(glyph, (xoff + gx, yoff + gy), glyph)
+        yoff += int(size * 1.32)
+    return mask
+
+
+def measure(text, size):
+    return shaped_mask(text, size).size
+
+
+def text_fit(text, max_width, size, minimum=20):
+    while size > minimum and measure(text, size)[0] > max_width:
+        size -= 1
+    return size
+
+
+def draw_text(img, text, center, y, size, color=WHITE, max_width=660, shadow=False):
+    size = text_fit(text, max_width, size)
+    mask = shaped_mask(text, size)
+    x = int(center - mask.width / 2)
+    if shadow:
+        glow = mask.filter(ImageFilter.GaussianBlur(max(2, size // 14)))
+        tint = Image.new("RGBA", mask.size, (0, 0, 0, 175))
+        img.paste(tint, (x + 1, y + 6), glow)
+    img.paste(Image.new("RGBA", mask.size, color + (255,)), (x, int(y)), mask)
+    return mask.size
+
+
+def rounded(draw, box, radius, fill, outline=None, width=1):
+    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
+
+
+def card(img, box, fill=PANEL, stroke=(42, 62, 82), radius=27, width=2):
+    d = ImageDraw.Draw(img)
+    rounded(d, box, radius, fill, stroke, width)
+
+
+def add_glow(img, xy, radius, color, alpha=42):
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    x, y = xy
+    d.ellipse((x-radius, y-radius, x+radius, y+radius), fill=color + (alpha,))
+    layer = layer.filter(ImageFilter.GaussianBlur(radius * 0.72))
+    img.alpha_composite(layer)
+
+
+def notebook_icon(draw, cx, cy, scale=1.0, color=LIME):
+    w, h = int(102*scale), int(120*scale)
+    x, y = cx-w//2, cy-h//2
+    draw.rounded_rectangle((x+12, y+4, x+w, y+h), radius=int(13*scale), fill=(25,48,62), outline=color, width=max(2,int(4*scale)))
+    draw.rounded_rectangle((x, y, x+w-12, y+h-8), radius=int(13*scale), fill=(20,39,56), outline=color, width=max(2,int(4*scale)))
+    draw.line((x+23*scale,y+39*scale,x+w-23*scale,y+39*scale), fill=CYAN, width=max(2,int(3*scale)))
+    draw.line((x+23*scale,y+60*scale,x+w-23*scale,y+60*scale), fill=(109,141,164), width=max(2,int(3*scale)))
+    draw.line((x+23*scale,y+81*scale,x+w-36*scale,y+81*scale), fill=(109,141,164), width=max(2,int(3*scale)))
+    for yy in (25, 52, 79, 106):
+        draw.ellipse((x-5*scale,y+yy*scale,x+4*scale,y+(yy+9)*scale), fill=BG, outline=color, width=2)
+
+
+def tiny_icon(draw, kind, cx, cy, color, s=1.0):
+    if kind == "gift":
+        x,y=cx-26*s,cy-24*s
+        draw.rounded_rectangle((x,y+10*s,x+52*s,y+48*s),radius=6*s,outline=color,width=max(2,int(4*s)))
+        draw.rectangle((cx-3*s,y+9*s,cx+3*s,y+48*s),fill=color)
+        draw.arc((cx-20*s,y-12*s,cx+2*s,y+13*s),180,355,fill=color,width=max(2,int(4*s)))
+        draw.arc((cx-2*s,y-12*s,cx+20*s,y+13*s),185,360,fill=color,width=max(2,int(4*s)))
+    elif kind == "write":
+        draw.rounded_rectangle((cx-21*s,cy-29*s,cx+20*s,cy+30*s),radius=6*s,outline=color,width=max(2,int(4*s)))
+        for yy in (-12,1,14): draw.line((cx-11*s,cy+yy*s,cx+10*s,cy+yy*s),fill=color,width=max(2,int(3*s)))
+        draw.line((cx+8*s,cy-24*s,cx+24*s,cy-40*s),fill=WHITE,width=max(2,int(4*s)))
+    else:
+        draw.rounded_rectangle((cx-28*s,cy-26*s,cx+28*s,cy+27*s),radius=7*s,outline=color,width=max(2,int(4*s)))
+        for yy in (-12,1,14):
+            draw.rounded_rectangle((cx-18*s,cy+(yy-3)*s,cx-11*s,cy+(yy+4)*s),radius=2*s,fill=color)
+            draw.line((cx-3*s,cy+yy*s,cx+17*s,cy+yy*s),fill=WHITE,width=max(2,int(3*s)))
+
+
+def draw_background(t):
+    # A calm dark gradient with a subtle moving scanline/dot field.
+    arr = np.empty((H, W, 3), dtype=np.uint8)
+    top = np.array((9, 20, 35), dtype=float)
+    bottom = np.array((5, 11, 22), dtype=float)
+    for y in range(H):
+        f = y / (H-1)
+        arr[y, :, :] = (top * (1-f) + bottom * f).astype(np.uint8)
+    img = Image.fromarray(arr, "RGB").convert("RGBA")
+    d = ImageDraw.Draw(img, "RGBA")
+    offset = int((t * 22) % 56)
+    for y in range(120 + offset, H, 56):
+        for x in range(26, W, 56):
+            d.ellipse((x-1,y-1,x+1,y+1), fill=(113,152,178,30))
+    # Soft self-drawn orbital rings at the top for depth.
+    d.arc((85,-180,635,380), 5, 174, fill=(74,224,229,34), width=2)
+    d.arc((140,-125,580,320), 190, 350, fill=(213,255,81,26), width=2)
+    return img
+
+
+def top_label(img, text="ফ্রি AI কপি ডেমো"):
+    d=ImageDraw.Draw(img)
+    rounded(d,(224,58,496,111),25,(18,37,53,255),(46,77,91,255),2)
+    draw_text(img,text,360,68,25,CYAN,260)
+
+
+def scene_hook(img, t):
+    d=ImageDraw.Draw(img)
+    pulse=1+0.025*math.sin(t*14)
+    add_glow(img,(360,424),188,LIME,27)
+    top_label(img)
+    # Dynamically draw three mini asset tiles visible immediately: payoff preview.
+    for i,(x,c,kind) in enumerate([(218,CYAN,"gift"),(360,LIME,"write"),(502,CORAL,"list")]):
+        lift=math.sin(t*9+i*1.9)*5
+        rounded(d,(x-54,492+lift,x+54,602+lift),23,(17,37,53,245),c,3)
+        tiny_icon(d,kind,x,547+lift,c,0.67)
+    draw_text(img,"১ পণ্য",360,225,int(72*pulse),WHITE,640,True)
+    draw_text(img,"৩ বিজ্ঞাপনের হুক?",360,325,int(50*pulse),LIME,660,True)
+    # arrows connect one product to three distinct audience cards
+    d.line((360,458,360,480),fill=LIME,width=4)
+    d.polygon([(350,474),(370,474),(360,486)],fill=LIME)
+    for i in range(12):
+        ang=t*1.4+i*math.tau/12
+        r=158
+        x=360+math.cos(ang)*r; y=550+math.sin(ang)*r*0.58
+        d.ellipse((x-3,y-3,x+3,y+3),fill=(LIME if i%3==0 else CYAN)+(150,))
+
+
+def scene_prompt(img, t):
+    d=ImageDraw.Draw(img)
+    top_label(img)
+    draw_text(img,"পণ্য + ক্রেতার ধরন",360,200,42,WHITE,660)
+    card(img,(72,300,648,745),PANEL,(49,76,96),32,2)
+    notebook_icon(d,360,404,0.93,LIME)
+    rounded(d,(128,510,592,685),22,(8,19,32,255),(43,69,87,255),2)
+    draw_text(img,"পণ্য: হাতে বানানো নোটবুক",360,540,29,CYAN,420)
+    draw_text(img,"কার জন্য? উপহার • ভাবনা • কাজ",360,595,28,WHITE,450)
+    # blinking cursor / typed prompt cue
+    if int(t*5)%2 == 0:
+        d.rounded_rectangle((160,655,167,677),radius=3,fill=LIME)
+    draw_text(img,"একটি তথ্য, তিনটি আলাদা দৃষ্টিকোণ",360,794,29,MUTED,630)
+
+
+def scene_examples(img, t):
+    d=ImageDraw.Draw(img)
+    top_label(img)
+    draw_text(img,"একই নোটবুক—তিনটি কারণ",360,190,40,WHITE,660)
+    data=[
+        ("উপহার", "নিজের হাতে বানানো,\nমন থেকে দেওয়া উপহার।", "gift", CYAN),
+        ("ভাবনা লেখা", "ভাবনাগুলোকে রাখুন\nএক সুন্দর পাতায়।", "write", LIME),
+        ("কাজের তালিকা", "আজকের কাজ, এক জায়গায়—\nচোখের সামনেই।", "list", CORAL),
+    ]
+    for i,(label,copy,kind,col) in enumerate(data):
+        start=4.05+i*1.08
+        a=smooth((t-start)/0.34)
+        if t < start-0.08: continue
+        y0=292+i*184 + int((1-a)*48)
+        left=68 + int((1-a)*120)
+        card(img,(left,y0,652,y0+153),PANEL2,col,24,2)
+        tiny_icon(d,kind,132,y0+75,col,0.62)
+        rounded(d,(181,y0+17,365,y0+58),20,(24,46,62,255),None)
+        draw_text(img,label,273,y0+19,23,col,174)
+        draw_text(img,copy,435,y0+60,25,WHITE,365)
+        # small progress bead animates for each reveal
+        r=7+int(4*math.sin(t*14+i))
+        d.ellipse((613-r,y0+76-r,613+r,y0+76+r),fill=col)
+    if t>7.45:
+        p=clamp((t-7.45)/0.5)
+        rounded(d,(174,870,546,925),24,(213,255,81,int(245*p)),None)
+        draw_text(img,"এক পণ্য → ৩টি হুক",360,880,24,BG,350)
+
+
+def scene_payoff(img, t):
+    d=ImageDraw.Draw(img)
+    top_label(img)
+    p=pop((t-8.45)/0.5)
+    sc=0.90+0.10*p
+    add_glow(img,(360,520),202,LIME,36)
+    notebook_icon(d,360,460,1.15,LIME)
+    draw_text(img,"একই পণ্য",360,590,int(50*sc),WHITE,650,True)
+    draw_text(img,"৩ আলাদা ক্রেতার কথা",360,666,int(41*sc),LIME,650,True)
+    # count ticks build from one to three
+    for i in range(3):
+        col=[CYAN,LIME,CORAL][i]
+        x=265+i*95
+        d.rounded_rectangle((x-26,766,x+26,818),radius=15,fill=col if t>8.55+i*0.24 else (30,45,59),outline=col,width=2)
+        if t>8.55+i*0.24:
+            draw_text(img,str(i+1),x,771,29,BG,40)
+    draw_text(img,"উপহার  •  ভাবনা  •  কাজ",360,855,27,MUTED,630)
+
+
+def scene_cta(img, t):
+    d=ImageDraw.Draw(img)
+    top_label(img)
+    # Cards fold back into the opening's three-tile motif for a gentle loop cue.
+    notebook_icon(d,360,465,1.0,LIME)
+    draw_text(img,"তোমার পণ্যের নাম?",360,605,45,WHITE,660,True)
+    rounded(d,(176,703,544,780),31,(213,255,81,255),None)
+    draw_text(img,"কমেন্টে বলো",360,718,31,BG,340)
+    # orbital dots drift toward the same three-card line from the opening.
+    for i,(x,c) in enumerate([(218,CYAN),(360,LIME),(502,CORAL)]):
+        y=895+math.sin(t*5+i*2)*5
+        d.ellipse((x-18,y-18,x+18,y+18),fill=c)
+        d.ellipse((x-33,y-33,x+33,y+33),outline=c+(125,),width=2)
+    # The closing visual borrows the opening's exact headline so restart feels intentional.
+    draw_text(img,"১ পণ্য → ৩ হুক?",360,1000,28,MUTED,650)
+
+
+def caption_for(t):
+    cues=[
+        (0.00,2.28,"এক পণ্য, তিন রকম\nবিজ্ঞাপনের হুক!"),
+        (2.28,4.42,"ফ্রি এআই চ্যাটে, পণ্যের নাম\nআর ক্রেতার ধরন লিখুন।"),
+        (4.42,8.45,"এই নোটবুক—উপহার, ভাবনা লেখা,\nকিংবা কাজের তালিকার জন্য।"),
+        (8.45,10.72,"একই পণ্য, তিন আলাদা বার্তা।"),
+        (10.72,12.55,"আপনার পণ্য কী?\nকমেন্টে বলুন।"),
+    ]
+    for a,b,s in cues:
+        if a <= t < b: return s
+    return ""
+
+
+def draw_caption(img, text):
+    if not text: return
+    mask=shaped_mask(text,30)
+    x=(W-mask.width)//2
+    y=1050
+    d=ImageDraw.Draw(img)
+    # Dark translucent backing makes the Bengali subtitle robust on any background.
+    rounded(d,(x-22,y-14,x+mask.width+22,y+mask.height+14),22,(3,10,19,232),(59,81,99,200),2)
+    draw_text(img,text,W//2,y,30,WHITE,660)
+
+
+def make_frame(t):
+    img=draw_background(t)
+    # all scene boundaries overlap deliberately: quick motion, zero blank frames
+    if t < 2.40:
+        scene_hook(img,t)
+    elif t < 4.12:
+        scene_prompt(img,t)
+    elif t < 8.52:
+        scene_examples(img,t)
+    elif t < 10.78:
+        scene_payoff(img,t)
+    elif t < 12.55:
+        scene_cta(img,t)
+    else:
+        # In the last 450 ms the CTA artwork folds back into the opening composition.
+        # The last video frame is therefore almost identical to frame zero: an intentional soft loop.
+        scene_hook(img,t-DURATION)
+    draw_caption(img,caption_for(t))
+    return img.convert("RGB")
+
+
+def synth_music(path: Path):
+    """Create original, royalty-free-by-creation soft upbeat electronic music."""
+    sr=44100
+    n=int(sr*DURATION)
+    t=np.arange(n,dtype=np.float32)/sr
+    bpm=120.0
+    beat=60.0/bpm
+    # Original C-major-ish pluck progression, kept intentionally beneath future VO.
+    roots=[196.00,164.81,174.61,146.83]
+    chord=[(1.0,1.0),(1.25,1.498),(1.5,1.782),(2.0,2.0)]
+    sig=np.zeros(n,dtype=np.float32)
+    eighth=beat/2
+    for step,start in enumerate(np.arange(0,DURATION,eighth)):
+        idx=int(start*sr); end=min(n,int((start+0.31)*sr)); length=end-idx
+        if length<=0: continue
+        tt=np.arange(length,dtype=np.float32)/sr
+        bar=int(start//(beat*4))%len(roots)
+        root=roots[bar]
+        ratio=chord[step%len(chord)][step%2]
+        f=root*ratio
+        env=np.exp(-tt*8.5)
+        bell=(np.sin(2*np.pi*f*tt)+0.35*np.sin(2*np.pi*f*2.01*tt)+0.13*np.sin(2*np.pi*f*3.98*tt))*env
+        sig[idx:end]+=0.085*bell
+    # restrained kick on each beat and soft click on offbeats
+    for b in np.arange(0,DURATION,beat):
+        idx=int(b*sr); length=min(int(0.17*sr),n-idx)
+        tt=np.arange(length,dtype=np.float32)/sr
+        kick=np.sin(2*np.pi*(72-35*np.minimum(tt/0.17,1))*tt)*np.exp(-tt*24)
+        sig[idx:idx+length]+=0.045*kick
+    for b in np.arange(beat/2,DURATION,beat):
+        idx=int(b*sr); length=min(int(0.045*sr),n-idx)
+        tt=np.arange(length,dtype=np.float32)/sr
+        sig[idx:idx+length]+=0.017*np.random.default_rng(int(b*1000)+19).normal(0,1,length)*np.exp(-tt*90)
+    # 120 ms equal-power loop seam, and gentle in/out so it can loop without a click.
+    seam=int(0.12*sr)
+    if seam:
+        mix=np.linspace(0,1,seam,dtype=np.float32)
+        first=sig[:seam].copy(); last=sig[-seam:].copy()
+        cross=last*(1-mix)+first*mix
+        sig[:seam]=cross
+        sig[-seam:]=cross
+    fade=int(0.08*sr)
+    sig[:fade]*=np.linspace(0,1,fade,dtype=np.float32)
+    sig[-fade:]*=np.linspace(1,0,fade,dtype=np.float32)
+    sig=np.clip(sig,-0.35,0.35)
+    stereo=np.column_stack([sig,sig]).astype(np.float32)
+    pcm=(stereo*32767).astype('<i2')
+    with wave.open(str(path),'wb') as f:
+        f.setnchannels(2); f.setsampwidth(2); f.setframerate(sr); f.writeframes(pcm.tobytes())
+
+
+def render(output: Path, voice: Path | None = None):
+    output.parent.mkdir(parents=True,exist_ok=True)
+    temp=output.parent/".generated_original_music.wav"
+    synth_music(temp)
+    ffmpeg=imageio_ffmpeg.get_ffmpeg_exe()
+    cmd=[ffmpeg,"-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","pipe:","-i",str(temp)]
+    if voice:
+        cmd += ["-i",str(voice),"-filter_complex","[1:a]volume=0.16,afade=t=in:d=0.15,afade=t=out:st=12.75:d=0.25[m];[2:a]aresample=44100,apad,atrim=0:13,volume=1.0[v];[v][m]sidechaincompress=threshold=0.025:ratio=5:attack=12:release=320:makeup=1[duck];[v][duck]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]"]
+    else:
+        cmd += ["-map","0:v","-map","1:a"]
+    cmd += ["-t",str(DURATION),"-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p","-r",str(FPS),"-c:a","aac","-b:a","128k","-movflags","+faststart",str(output)]
+    proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+    try:
+        for i in range(FRAMES):
+            frame=make_frame(i/FPS)
+            proc.stdin.write(frame.tobytes())
+    except BrokenPipeError:
+        proc.stdin.close(); raise RuntimeError("FFmpeg video stream বন্ধ হয়ে গেছে।")
+    finally:
+        if proc.stdin and not proc.stdin.closed: proc.stdin.close()
+    code=proc.wait()
+    temp.unlink(missing_ok=True)
+    if code:
+        raise RuntimeError(f"FFmpeg ব্যর্থ হয়েছে (exit {code}); codec/ফাইল-পাথ পরীক্ষা করুন।")
+    print(f"Rendered {output} ({W}x{H}, {FPS} fps, {DURATION:.1f}s; {'voice + ducked music' if voice else 'original music only'})")
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--output',type=Path,default=Path('outputs/short_no_voice.mp4'))
+    p.add_argument('--voice',type=Path,default=None,help='Optional user-recorded voice track (WAV/MP3); draft captions stay fixed at 13 s.')
+    args=p.parse_args()
+    render(args.output.resolve(),args.voice.resolve() if args.voice else None)
+
+if __name__=='__main__':
+    main()
