@@ -1,5 +1,49 @@
 <!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ROHAN Shorts Preview</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#070d17;color:#f5f7fb;font-family:system-ui,sans-serif}body{min-height:100vh;display:grid;place-items:center;padding:14px}.wrap{width:min(96vw,560px);display:flex;flex-direction:column;align-items:center;gap:10px}.label{font-size:15px;color:#d5e2ef;text-align:center}.player{height:min(84vh,940px);width:100%;background:#000;border:1px solid #26384a;border-radius:14px;overflow:hidden;box-shadow:0 16px 60px #0009}video{width:100%;height:100%;object-fit:contain;background:#000}.hint{font-size:13px;color:#9aafc1;text-align:center}button{background:#d5ff51;border:0;border-radius:20px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer}
-</style></head><body><main class="wrap"><div class="label">ROHAN · সংশোধিত ১৩ সেকেন্ডের শর্টস · সাবটাইটেল ও মিউজিক · ভয়েসবিহীন</div><div class="player"><video id="v" controls autoplay muted playsinline preload="auto"><source src="rohan_shorts_aligned_no_voice.mp4" type="video/mp4">এই ব্রাউজারে MP4 চালানো যাচ্ছে না।</video></div><button onclick="let v=document.getElementById('v');v.muted=!v.muted;this.textContent=v.muted?'শব্দ চালু করুন':'শব্দ বন্ধ করুন'">শব্দ চালু করুন</button><div class="hint">ভিডিও স্বয়ংক্রিয়ভাবে চলার কথা; না চললে প্লে চাপুন।</div></main></body></html>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#070d17;color:#f5f7fb;font-family:system-ui,sans-serif}body{min-height:100vh;display:grid;place-items:center;padding:14px}.wrap{width:min(96vw,560px);display:flex;flex-direction:column;align-items:center;gap:10px}.label{font-size:15px;color:#d5e2ef;text-align:center}.player{position:relative;height:min(70vh,820px);width:100%;background:#000;border:1px solid #26384a;border-radius:14px;overflow:hidden;box-shadow:0 16px 60px #0009}video{width:100%;height:100%;object-fit:contain;background:#000}.hint{font-size:13px;color:#9aafc1;text-align:center}.group{display:flex;flex-direction:column;align-items:center;gap:6px}.cap{font-size:12px;color:#7f95a8;letter-spacing:.02em}.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}button{background:#1b2c3d;color:#d5e2ef;border:1px solid #3a5268;border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}button.on{background:#d5ff51;color:#0b1622;border-color:#d5ff51}
+#sound{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#d5ff51;color:#0b1622;border:0;border-radius:999px;padding:16px 26px;font-size:20px;font-weight:700;box-shadow:0 8px 30px #000a;display:none}
+</style></head><body><main class="wrap"><div class="label" id="label"></div><div class="player"><video id="v" controls autoplay muted loop playsinline preload="auto">এই ব্রাউজারে MP4 চালানো যাচ্ছে না।</video><button id="sound">🔊 সাউন্ড শুনুন</button></div><div class="hint" id="hint"></div><div id="groups" style="display:flex;flex-direction:column;gap:10px;align-items:center"></div></main>
+<script>
+const v=document.getElementById('v'),label=document.getElementById('label'),hint=document.getElementById('hint'),sound=document.getElementById('sound'),groups=document.getElementById('groups');
+const V='?v=20261205a';
+const groupsDef=[
+ {cap:'ভয়েস + মিউজিক',keys:['m1','m2','m3','voice']},
+ {cap:'শুধু মিউজিক (ভয়েস নেই)',keys:['o1','o2','o3']},
+ {cap:'অন্যান্য',keys:['draft','2d','hook','tts']}
+];
+const versions=[
+ {key:'m1',btn:'১ · আপবিট',src:'outputs/short_100taka_music1.mp4',audio:true,label:'মিউজিক ১ · আপবিট (১২০ BPM) — ভয়েস + মিউজিক · ১৯ সেকেন্ড'},
+ {key:'m2',btn:'২ · লো-ফাই',src:'outputs/short_100taka_music2.mp4',audio:true,label:'মিউজিক ২ · লো-ফাই (৮০ BPM) — ভয়েস + মিউজিক · ১৯ সেকেন্ড'},
+ {key:'m3',btn:'৩ · প্লেফুল',src:'outputs/short_100taka_music3.mp4',audio:true,label:'মিউজিক ৩ · প্লেফুল মারিম্বা (১০৭ BPM) — ভয়েস + মিউজিক · ১৯ সেকেন্ড'},
+ {key:'voice',btn:'মিউজিক ছাড়া',src:'outputs/short_100taka_voice.mp4',audio:true,label:'ভয়েস আছে, মিউজিক নেই · ১৯ সেকেন্ড'},
+ {key:'o1',btn:'১ · আপবিট',src:'outputs/short_100taka_music1_only.mp4',audio:true,label:'মিউজিক ১ · আপবিট (১২০ BPM) — শুধু মিউজিক, ভয়েস নেই'},
+ {key:'o2',btn:'২ · লো-ফাই',src:'outputs/short_100taka_music2_only.mp4',audio:true,label:'মিউজিক ২ · লো-ফাই (৮০ BPM) — শুধু মিউজিক, ভয়েস নেই'},
+ {key:'o3',btn:'৩ · প্লেফুল',src:'outputs/short_100taka_music3_only.mp4',audio:true,label:'মিউজিক ৩ · প্লেফুল মারিম্বা (১০৭ BPM) — শুধু মিউজিক, ভয়েস নেই'},
+ {key:'draft',btn:'ভয়েস ছাড়া',src:'outputs/short_100taka_draft.mp4',audio:false,label:'১০০ টাকা শর্টস · ড্রাফট ১৯ সেকেন্ড · অডিও নেই'},
+ {key:'2d',btn:'শুধু 2D',src:'outputs/short_100taka_2d.mp4',audio:false,label:'শুধু 2D অংশ ১১ সেকেন্ড · সাবটাইটেল ছাড়া · অডিও নেই'},
+ {key:'hook',btn:'নতুন হুক',src:'outputs/hook_100taka_2d.mp4',audio:false,label:'নতুন 2D হুক · ৪ সেকেন্ড · অডিও নেই'},
+ {key:'tts',btn:'আগের TTS প্রিভিউ',src:'outputs/short_tts_preview.mp4',audio:true,label:'আগের ১৩ সেকেন্ডের শর্টস · TTS ভয়েস সহ'}
+];
+const buttons={};
+let current=versions[0];
+function setSound(on){v.muted=!on;sound.style.display=(on||!current.audio)?'none':'block';}
+function show(x){
+ current=x;v.src=x.src+V;label.textContent=x.label;
+ hint.textContent=x.audio?'সাউন্ড শুনতে ভিডিওর ওপরের “সাউন্ড শুনুন” বাটনে চাপুন।':'এই ক্লিপে অডিও নেই।';
+ for(const k in buttons)buttons[k].className=k===x.key?'on':'';
+ v.load();
+ if(x.audio){v.muted=false;v.play().then(()=>setSound(true)).catch(()=>{v.muted=true;v.play().catch(()=>{});setSound(false);});}
+ else{v.muted=true;v.play().catch(()=>{});setSound(false);}
+}
+sound.onclick=()=>{v.muted=false;setSound(true);v.play().catch(()=>{});};
+v.addEventListener('volumechange',()=>{if(!v.muted)sound.style.display='none';});
+for(const g of groupsDef){
+ const box=document.createElement('div');box.className='group';
+ const cap=document.createElement('div');cap.className='cap';cap.textContent=g.cap;box.appendChild(cap);
+ const row=document.createElement('div');row.className='row';
+ for(const key of g.keys){const x=versions.find(y=>y.key===key);const b=document.createElement('button');b.textContent=x.btn;b.onclick=()=>show(x);buttons[key]=b;row.appendChild(b);}
+ box.appendChild(row);groups.appendChild(box);
+}
+show(versions[0]);
+</script></body></html>
