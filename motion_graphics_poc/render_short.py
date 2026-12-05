@@ -60,27 +60,56 @@ def pop(x):
     return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
 
 
-@lru_cache(maxsize=1024)
-def shaped_mask(text: str, size: int):
-    """Return a shaped grayscale mask using HarfBuzz glyph IDs + FreeType bitmaps."""
-    lines = text.split("\n")
-    line_records = []
-    widest, total_height = 0, 0
-    scale = size / HB_FACE.upem
-    FT_FACE.set_pixel_sizes(0, size)
-    for line in lines:
+def arrow_bitmap(size):
+    """A drawn right-arrow used in place of U+2192.
+
+    The bundled Noto Sans Bengali font has no glyph for "→" (glyph index 0), so the
+    character would otherwise render as a missing-glyph box.
+    """
+    w = max(14, int(size * 0.92))
+    h = max(10, int(size * 0.62))
+    stroke = max(2, int(size * 0.09))
+    img = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(img)
+    mid = h // 2
+    d.line((0, mid, w - h + 1, mid), fill=255, width=stroke)
+    d.polygon([(w - h, 0), (w - 1, mid), (w - h, h - 1)], fill=255)
+    return img
+
+
+def _script_runs(text):
+    """Split text into (run, script) pairs so Latin and Bengali are shaped with their own script.
+
+    HarfBuzz guesses the script from the first strong character, so a line that starts with
+    Latin ("AI-কে ...") was shaped as Latin and lost Bengali conjuncts and vowel reordering
+    ("পোস্ট" showed a visible hasanta, "তৈরি" had the i-kar on the wrong side).
+    """
+    runs = []
+    for ch in text:
+        if "\u0980" <= ch <= "\u09ff":
+            script = "Beng"
+        elif ch.isascii() and ch.isalpha():
+            script = "Latn"
+        else:
+            script = runs[-1][1] if runs else "Beng"   # spaces, digits and punctuation stay with the run
+        if runs and runs[-1][1] == script:
+            runs[-1][0].append(ch)
+        else:
+            runs.append([[ch], script])
+    return [("".join(chars), script) for chars, script in runs]
+
+
+def _shape_run(text, size, baseline, pen_x, scale):
+    """Shape text one script run at a time; return (glyph_records, pen_x, min_x, max_x, min_y, max_y)."""
+    glyph_records = []
+    min_x = max_x = min_y = max_y = None
+    for run, script in _script_runs(text):
         buf = hb.Buffer()
-        buf.add_str(line)
+        buf.add_str(run)
         buf.guess_segment_properties()
+        buf.script = script
         hb.shape(HB_FONT, buf)
-        infos, positions = buf.glyph_infos, buf.glyph_positions
-        advance = sum(p.x_advance for p in positions) * scale
-        baseline = total_height + int(size * 0.94)
-        glyph_records = []
-        min_x, max_x = 0, advance
-        min_y, max_y = total_height, total_height + int(size * 1.35)
-        pen_x = 0.0
-        for info, pos in zip(infos, positions):
+        for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
             FT_FACE.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_NORMAL)
             g = FT_FACE.glyph
             bm = g.bitmap
@@ -93,20 +122,62 @@ def shaped_mask(text: str, size: int):
                 gy = baseline - pos.y_offset * scale - g.bitmap_top
                 gx, gy = int(round(gx)), int(round(gy))
                 glyph_records.append((glyph, gx, gy))
-                min_x, max_x = min(min_x, gx), max(max_x, gx + bm.width)
-                min_y, max_y = min(min_y, gy), max(max_y, gy + bm.rows)
+                min_x = gx if min_x is None else min(min_x, gx)
+                max_x = gx + bm.width if max_x is None else max(max_x, gx + bm.width)
+                min_y = gy if min_y is None else min(min_y, gy)
+                max_y = gy + bm.rows if max_y is None else max(max_y, gy + bm.rows)
             pen_x += pos.x_advance * scale
-        line_records.append((glyph_records, int(round(advance)), min_x, max_x, min_y, max_y))
+    return glyph_records, pen_x, min_x, max_x, min_y, max_y
+
+
+@lru_cache(maxsize=1024)
+def shaped_mask(text: str, size: int):
+    """Return a shaped grayscale mask using HarfBuzz glyph IDs + FreeType bitmaps.
+
+    Lines are separated by "\\n". Any "→" in the text is drawn as a vector arrow because
+    the font has no glyph for it.
+    """
+    lines = text.split("\n")
+    line_records = []
+    widest, total_height = 0, 0
+    scale = size / HB_FACE.upem
+    FT_FACE.set_pixel_sizes(0, size)
+    for line in lines:
+        baseline = total_height + int(size * 0.94)
+        glyph_records = []
+        min_x, max_x = 0, 0
+        min_y, max_y = total_height, total_height + int(size * 1.35)
+        pen_x = 0.0
+        for i, run in enumerate(line.split("→")):
+            if i:
+                arrow = arrow_bitmap(size)
+                side = max(4, int(size * 0.16))
+                ax = int(round(pen_x)) + side
+                ay = baseline - int(size * 0.33) - arrow.height // 2
+                glyph_records.append((arrow, ax, ay))
+                min_x, max_x = min(min_x, ax), max(max_x, ax + arrow.width)
+                min_y, max_y = min(min_y, ay), max(max_y, ay + arrow.height)
+                pen_x += side * 2 + arrow.width
+            if not run:
+                continue
+            recs, pen_x, a, b, c, e = _shape_run(run, size, baseline, pen_x, scale)
+            glyph_records.extend(recs)
+            if recs:
+                min_x, max_x = min(min_x, a), max(max_x, b)
+                min_y, max_y = min(min_y, c), max(max_y, e)
+        advance = int(round(pen_x))
+        max_x = max(max_x, advance)
+        line_records.append((glyph_records, advance, min_x, max_x, min_y, max_y))
         widest = max(widest, int(math.ceil(max_x - min_x)))
         total_height += int(size * 1.32)
     mask = Image.new("L", (max(1, widest + 4), max(1, total_height)), 0)
-    yoff = 0
     for glyph_records, advance, min_x, max_x, min_y, max_y in line_records:
         line_width = max_x - min_x
         xoff = int(round((widest - line_width) / 2 - min_x + 2))
         for glyph, gx, gy in glyph_records:
-            mask.paste(glyph, (xoff + gx, yoff + gy), glyph)
-        yoff += int(size * 1.32)
+            # `gy` already carries the line's vertical offset through `baseline`;
+            # adding a second per-line offset here used to push line 2+ off the mask.
+            mask.paste(glyph, (xoff + gx, gy), glyph)
     return mask
 
 
