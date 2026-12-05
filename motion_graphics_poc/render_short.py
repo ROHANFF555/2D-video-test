@@ -38,6 +38,15 @@ CYAN = (74, 224, 229)
 CORAL = (255, 122, 103)
 PURPLE = (168, 135, 255)
 
+# YouTube Shorts safe area at 720x1280. The player UI covers roughly the top 10%, the
+# bottom 20-25% (title, channel name) and the right 12-15% (like/comment/share buttons),
+# so every scene keeps its text and cards inside these bounds.
+SAFE_L, SAFE_R, SAFE_T, SAFE_B = 60, 612, 128, 960
+CONTENT_L, CONTENT_R = 108, SAFE_R   # centred 504 px column: x 108..612
+CONTENT_W = CONTENT_R - CONTENT_L
+CAPTION_SIZE = 32
+CAPTION_Y = 850                     # caption box spans y 836..948, inside the safe area
+
 FONT_DATA = FONT_PATH.read_bytes()
 HB_FACE = hb.Face(hb.Blob(FONT_DATA), 0)
 HB_FONT = hb.Font(HB_FACE)
@@ -265,85 +274,83 @@ def draw_background(t):
     for y in range(120 + offset, H, 56):
         for x in range(26, W, 56):
             d.ellipse((x-1,y-1,x+1,y+1), fill=(113,152,178,30))
-    # Soft self-drawn orbital rings at the top for depth.
-    d.arc((85,-180,635,380), 5, 174, fill=(74,224,229,34), width=2)
+    # Soft self-drawn orbital rings at the top for depth. They stay above y=190 so the
+    # ring never crosses the headline text of any scene.
+    d.arc((85,-290,635,190), 5, 174, fill=(74,224,229,34), width=2)
     d.arc((140,-125,580,320), 190, 350, fill=(213,255,81,26), width=2)
     return img
 
 
 def top_label(img, text="ফ্রি AI কপি ডেমো"):
     d=ImageDraw.Draw(img)
-    rounded(d,(224,58,496,111),25,(18,37,53,255),(46,77,91,255),2)
-    draw_text(img,text,360,68,25,CYAN,260)
+    rounded(d,(224,132,496,185),25,(18,37,53,255),(46,77,91,255),2)
+    draw_text(img,text,360,142,25,CYAN,260)
 
 
 def scene_hook(img, t):
     d=ImageDraw.Draw(img)
     pulse=1+0.025*math.sin(t*14)
-    add_glow(img,(360,424),188,LIME,27)
+    add_glow(img,(360,602),188,LIME,27)
     top_label(img)
     # Dynamically draw three mini asset tiles visible immediately: payoff preview.
-    for i,(x,c,kind) in enumerate([(218,CYAN,"gift"),(360,LIME,"write"),(502,CORAL,"list")]):
+    for i,(x,c,kind) in enumerate([(210,CYAN,"gift"),(360,LIME,"write"),(510,CORAL,"list")]):
         lift=math.sin(t*9+i*1.9)*5
-        rounded(d,(x-54,492+lift,x+54,602+lift),23,(17,37,53,245),c,3)
-        tiny_icon(d,kind,x,547+lift,c,0.67)
-    draw_text(img,"১ পণ্য",360,225,int(72*pulse),WHITE,640,True)
-    draw_text(img,"ফ্রি AI → ৩টি হুক?",360,325,int(46*pulse),LIME,660,True)
+        rounded(d,(x-62,538+lift,x+62,666+lift),26,(17,37,53,245),c,3)
+        tiny_icon(d,kind,x,602+lift,c,0.85)
+    draw_text(img,"১ পণ্য",360,318,int(72*pulse),WHITE,CONTENT_W,True)
+    draw_text(img,"ফ্রি AI → ৩টি হুক?",360,418,int(46*pulse),LIME,CONTENT_W,True)
     # arrows connect one product to three distinct audience cards
-    d.line((360,458,360,480),fill=LIME,width=4)
-    d.polygon([(350,474),(370,474),(360,486)],fill=LIME)
+    d.line((360,488,360,510),fill=LIME,width=4)
+    d.polygon([(350,504),(370,504),(360,516)],fill=LIME)
     for i in range(12):
         ang=t*1.4+i*math.tau/12
-        r=158
-        x=360+math.cos(ang)*r; y=550+math.sin(ang)*r*0.58
+        r=172
+        x=360+math.cos(ang)*r; y=602+math.sin(ang)*r*0.58
         d.ellipse((x-3,y-3,x+3,y+3),fill=(LIME if i%3==0 else CYAN)+(150,))
 
 
 def scene_prompt(img, t):
     d=ImageDraw.Draw(img)
     top_label(img)
-    draw_text(img,"AI-কে এই প্রম্পট দিন",360,200,42,WHITE,660)
-    card(img,(72,300,648,745),PANEL,(49,76,96),32,2)
-    notebook_icon(d,360,404,0.93,LIME)
-    rounded(d,(128,510,592,685),22,(8,19,32,255),(43,69,87,255),2)
-    draw_text(img,"পণ্য: হাতে বানানো নোটবুক",360,526,27,CYAN,430)
-    draw_text(img,"ক্রেতা: উপহার • লেখা • কাজ",360,568,26,WHITE,430)
-    draw_text(img,"তিন ধরনের হুক লিখুন",360,610,25,LIME,430)
+    draw_text(img,"AI-কে এই প্রম্পট দিন",360,205,44,WHITE,CONTENT_W)
+    card(img,(CONTENT_L,285,CONTENT_R,745),PANEL,(49,76,96),32,2)
+    notebook_icon(d,360,385,1.0,LIME)
+    rounded(d,(140,470,580,670),22,(8,19,32,255),(43,69,87,255),2)
+    draw_text(img,"পণ্য: হাতে বানানো নোটবুক",360,486,30,CYAN,400)
+    draw_text(img,"ক্রেতা: উপহার • লেখা • কাজ",360,536,29,WHITE,400)
+    draw_text(img,"তিন ধরনের হুক লিখুন",360,586,28,LIME,400)
     # Blinking cursor and send arrow make the AI-prompt action unmistakable.
     if int(t*5)%2 == 0:
-        d.rounded_rectangle((170,653,177,675),radius=3,fill=LIME)
-    rounded(d,(505,698,609,741),20,(213,255,81,255),None)
-    draw_text(img,"পাঠান →",557,705,21,BG,95)
-    draw_text(img,"ফ্রি এআই চ্যাটে পণ্য + ক্রেতা লিখুন",360,794,27,MUTED,630)
+        d.rounded_rectangle((162,632,170,658),radius=3,fill=LIME)
+    rounded(d,(478,690,592,738),22,(213,255,81,255),None)
+    draw_text(img,"পাঠান →",535,699,24,BG,100)
+    draw_text(img,"ফ্রি এআই চ্যাটে পণ্য + ক্রেতা লিখুন",360,770,28,MUTED,CONTENT_W)
 
 
 def scene_examples(img, t):
     d=ImageDraw.Draw(img)
     top_label(img)
-    draw_text(img,"AI-এর ৩টি হুকের খসড়া",360,190,38,WHITE,660)
+    draw_text(img,"AI-এর ৩টি হুকের খসড়া",360,200,40,WHITE,CONTENT_W)
     data=[
         ("উপহার", "নিজের হাতে বানানো,\nমন থেকে দেওয়া উপহার।", "gift", CYAN),
         ("ভাবনা লেখা", "ভাবনাগুলোকে রাখুন\nএক সুন্দর পাতায়।", "write", LIME),
         ("কাজের তালিকা", "আজকের কাজ, এক জায়গায়—\nচোখের সামনেই।", "list", CORAL),
     ]
     for i,(label,copy,kind,col) in enumerate(data):
-        start=4.05+i*1.08
+        start=4.46+i*1.08
         a=smooth((t-start)/0.34)
         if t < start-0.08: continue
-        y0=292+i*184 + int((1-a)*48)
-        left=68 + int((1-a)*120)
-        card(img,(left,y0,652,y0+153),PANEL2,col,24,2)
-        tiny_icon(d,kind,132,y0+75,col,0.62)
-        rounded(d,(181,y0+17,365,y0+58),20,(24,46,62,255),None)
-        draw_text(img,label,273,y0+19,23,col,174)
-        draw_text(img,copy,435,y0+60,25,WHITE,365)
-        # small progress bead animates for each reveal
-        r=7+int(4*math.sin(t*14+i))
-        d.ellipse((613-r,y0+76-r,613+r,y0+76+r),fill=col)
-    if t>7.45:
-        p=clamp((t-7.45)/0.5)
-        rounded(d,(174,870,546,925),24,(213,255,81,int(245*p)),None)
-        draw_text(img,"এক পণ্য → ৩টি হুক",360,880,24,BG,350)
+        y0=264+i*162 + int((1-a)*48)
+        left=CONTENT_L + int((1-a)*120)
+        card(img,(left,y0,left+CONTENT_W,y0+148),PANEL2,col,24,2)
+        tiny_icon(d,kind,left+44,y0+74,col,0.72)
+        rounded(d,(left+88,y0+16,left+264,y0+58),20,(24,46,62,255),None)
+        draw_text(img,label,left+176,y0+19,24,col,170)
+        draw_text(img,copy,left+284,y0+60,26,WHITE,390)
+    if t>7.3:
+        p=clamp((t-7.3)/0.5)
+        rounded(d,(174,762,546,816),24,(213,255,81,int(245*p)),None)
+        draw_text(img,"এক পণ্য → ৩টি হুক",360,772,25,BG,350)
 
 
 def scene_payoff(img, t):
@@ -351,35 +358,35 @@ def scene_payoff(img, t):
     top_label(img)
     p=pop((t-8.45)/0.5)
     sc=0.90+0.10*p
-    add_glow(img,(360,520),202,LIME,36)
-    notebook_icon(d,360,460,1.15,LIME)
-    draw_text(img,"একই পণ্য",360,590,int(50*sc),WHITE,650,True)
-    draw_text(img,"এআই দিল তিনটি খসড়া হুক",360,666,int(38*sc),LIME,650,True)
+    add_glow(img,(360,362),202,LIME,36)
+    notebook_icon(d,360,362,1.2,LIME)
+    draw_text(img,"একই পণ্য",360,462,int(52*sc),WHITE,CONTENT_W,True)
+    draw_text(img,"এআই দিল তিনটি খসড়া হুক",360,537,int(40*sc),LIME,CONTENT_W,True)
     # count ticks build from one to three
     for i in range(3):
         col=[CYAN,LIME,CORAL][i]
         x=265+i*95
-        d.rounded_rectangle((x-26,766,x+26,818),radius=15,fill=col if t>8.55+i*0.24 else (30,45,59),outline=col,width=2)
+        d.rounded_rectangle((x-28,622,x+28,678),radius=16,fill=col if t>8.55+i*0.24 else (30,45,59),outline=col,width=2)
         if t>8.55+i*0.24:
-            draw_text(img,str(i+1),x,771,29,BG,40)
-    draw_text(img,"উপহার  •  ভাবনা  •  কাজ",360,855,27,MUTED,630)
+            draw_text(img,"১২৩"[i],x,628,32,BG,44)
+    draw_text(img,"উপহার  •  ভাবনা  •  কাজ",360,704,28,MUTED,CONTENT_W)
 
 
 def scene_cta(img, t):
     d=ImageDraw.Draw(img)
     top_label(img)
     # Cards fold back into the opening's three-tile motif for a gentle loop cue.
-    notebook_icon(d,360,465,1.0,LIME)
-    draw_text(img,"আপনার পণ্য কী?",360,605,45,WHITE,660,True)
-    rounded(d,(176,703,544,780),31,(213,255,81,255),None)
-    draw_text(img,"কমেন্টে বলুন",360,718,31,BG,340)
+    notebook_icon(d,360,330,1.1,LIME)
+    draw_text(img,"আপনার পণ্য কী?",360,425,48,WHITE,CONTENT_W,True)
+    rounded(d,(176,515,544,597),31,(213,255,81,255),None)
+    draw_text(img,"কমেন্টে বলুন",360,533,34,BG,340)
     # orbital dots drift toward the same three-card line from the opening.
-    for i,(x,c) in enumerate([(218,CYAN),(360,LIME),(502,CORAL)]):
-        y=895+math.sin(t*5+i*2)*5
+    for i,(x,c) in enumerate([(210,CYAN),(360,LIME),(510,CORAL)]):
+        y=665+math.sin(t*5+i*2)*5
         d.ellipse((x-18,y-18,x+18,y+18),fill=c)
         d.ellipse((x-33,y-33,x+33,y+33),outline=c+(125,),width=2)
     # The closing visual borrows the opening's exact headline so restart feels intentional.
-    draw_text(img,"১ পণ্য → ৩ হুক?",360,1000,28,MUTED,650)
+    draw_text(img,"১ পণ্য → ৩ হুক?",360,730,28,MUTED,CONTENT_W)
 
 
 def caption_for(t):
@@ -397,27 +404,31 @@ def caption_for(t):
 
 def draw_caption(img, text):
     if not text: return
-    mask=shaped_mask(text,30)
+    mask=shaped_mask(text,CAPTION_SIZE)
     x=(W-mask.width)//2
-    y=1050
+    y=CAPTION_Y
     d=ImageDraw.Draw(img)
     # Dark translucent backing makes the Bengali subtitle robust on any background.
     rounded(d,(x-22,y-14,x+mask.width+22,y+mask.height+14),22,(3,10,19,232),(59,81,99,200),2)
-    draw_text(img,text,W//2,y,30,WHITE,660)
+    draw_text(img,text,W//2,y,CAPTION_SIZE,WHITE,CONTENT_W)
+
+
+# Scene cuts match the caption cues in caption_for() and the timeline in
+# current_video_script_bn.md, so a caption never outlives its scene.
+SCENE_CUTS = (2.28, 4.42, 8.45, 10.72, 12.55)
 
 
 def make_frame(t):
     img=draw_background(t)
-    # all scene boundaries overlap deliberately: quick motion, zero blank frames
-    if t < 2.40:
+    if t < SCENE_CUTS[0]:
         scene_hook(img,t)
-    elif t < 4.12:
+    elif t < SCENE_CUTS[1]:
         scene_prompt(img,t)
-    elif t < 8.52:
+    elif t < SCENE_CUTS[2]:
         scene_examples(img,t)
-    elif t < 10.78:
+    elif t < SCENE_CUTS[3]:
         scene_payoff(img,t)
-    elif t < 12.55:
+    elif t < SCENE_CUTS[4]:
         scene_cta(img,t)
     else:
         # In the last 450 ms the CTA artwork folds back into the opening composition.
@@ -487,8 +498,10 @@ def render(output: Path, voice: Path | None = None):
     if voice:
         cmd += ["-i",str(voice),"-filter_complex","[1:a]volume=0.16,afade=t=in:d=0.15,afade=t=out:st=12.75:d=0.25[m];[2:a]aresample=44100,apad,atrim=0:13,volume=1.0[v];[v][m]sidechaincompress=threshold=0.025:ratio=5:attack=12:release=320:makeup=1[duck];[v][duck]amix=inputs=2:duration=longest:normalize=0[a]","-map","0:v","-map","[a]"]
     else:
-        cmd += ["-map","0:v","-map","1:a"]
-    cmd += ["-t",str(DURATION),"-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p","-r",str(FPS),"-c:a","aac","-b:a","128k","-movflags","+faststart",str(output)]
+        # The synthesized bed measures about -28 LUFS, while YouTube normalises to -14 LUFS,
+        # so the music-only draft would otherwise be almost inaudible on a phone.
+        cmd += ["-map","0:v","-map","1:a","-af","loudnorm=I=-14:TP=-1.5:LRA=11"]
+    cmd += ["-t",str(DURATION),"-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p","-r",str(FPS),"-c:a","aac","-b:a","128k","-ar","44100","-movflags","+faststart",str(output)]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     try:
         for i in range(FRAMES):

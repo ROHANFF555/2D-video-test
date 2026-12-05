@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""Add the five TTS lines (voice-01) to the 100-taka draft.
+"""Add the five TTS lines (voice-01) and an optional music bed to the 100-taka draft.
 
 The picture is copied bit-for-bit from outputs/short_100taka_draft.mp4; only an
-audio track is added (voice only, no music yet). Nothing here is published.
+audio track is added. Nothing here is published.
 
-    .venv/bin/python motion_graphics_poc/mix_100taka_tts.py
+    .venv/bin/python motion_graphics_poc/mix_100taka_tts.py                    # voice only
+    .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --previews         # all three tracks
+    .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --music assets/music/track2_lofi.wav
 
 Inputs : outputs/tts100_line1.mp3 ... tts100_line5.mp3   (TTS, voice-01)
          outputs/short_100taka_draft.mp4                 (19 s, no audio)
-Output : outputs/short_100taka_voice.mp4                 (gitignored)
+         assets/music/track*.wav                         (make_music.py, optional)
+Outputs: outputs/short_100taka_voice.mp4                 (voice only, gitignored)
+         outputs/short_100taka_music.mp4                 (voice + the --music file)
+         outputs/short_100taka_music{1,2,3}.mp4          (--previews, voice + track)
+         outputs/short_100taka_music{1,2,3}_only.mp4     (--previews, track alone at -16 LUFS)
+
+The voice stays at -14 LUFS. The music is levelled by measurement, not by ear:
+it sits MUSIC_SPEECH_DB below the voice while someone is speaking and rises to
+MUSIC_GAP_DB below it in the pauses and for the closing chord.
 """
+import argparse
 import subprocess
 import wave
 from pathlib import Path
@@ -25,7 +36,6 @@ TMP = Path("/tmp/tts100_build")
 TMP.mkdir(exist_ok=True)
 
 SOURCE = OUT / "short_100taka_draft.mp4"
-TARGET = OUT / "short_100taka_voice.mp4"
 DURATION = 19.0
 
 # (slot start, slot length) of the five scenes: hook, spend, screen, boost, ask.
@@ -35,6 +45,15 @@ PAD = 0.03           # audio kept before/after each voiced span
 VOICE_MONO_LUFS = -17.0   # equals -14 LUFS once the mono voice sits in both channels
 MIX_LUFS = -14.0
 CEILING = 0.89            # about -1 dBFS
+
+# Music bed, in dB relative to the voice (-14 LUFS).
+MUSIC_SPEECH_DB = -13.0   # under speech: about -27 LUFS
+MUSIC_GAP_DB = -6.0       # pauses and the closing chord: about -20 LUFS
+ALONE_LUFS = -16.0        # level of the music-only audition files (no ducking, no limiting needed)
+DUCK_ATTACK = 0.12        # seconds of fade-down before a line starts
+DUCK_RELEASE = 0.25       # seconds of fade-up after a line ends
+END_EARLY = 0.18          # the last line is released this much earlier, so the closing chord (18.0 s) lands unducked
+TRACKS = {1: "track1_upbeat.wav", 2: "track2_lofi.wav", 3: "track3_playful.wav"}
 
 
 def decode(path, ch=1):
@@ -103,8 +122,12 @@ def trim(x, thr_db=-42.0, pad=PAD):
     return x[a:b]
 
 
-def main():
-    n = int(SR * DURATION)
+def dbfs(x):
+    return 20.0 * np.log10(np.sqrt(np.mean(np.square(x, dtype=np.float64))) + 1e-12)
+
+
+def build_voice(n):
+    """Place the five trimmed TTS lines; return (mono voice at -17 LUFS, [(start, end), ...])."""
     voice = np.zeros(n, dtype=np.float32)
     place = []
     for i, (start, length) in enumerate(SLOTS, 1):
@@ -114,7 +137,7 @@ def main():
         if b > int((start + length) * SR):
             raise SystemExit(f"line {i} runs past its scene ({b / SR:.2f}s > {start + length:.2f}s)")
         voice[a:b] += clip
-        place.append((a / SR, b / SR, start, start + length))
+        place.append((a / SR, b / SR))
         print(f"line{i}: voice {a / SR:5.2f}-{b / SR:5.2f}s | scene {start:4.1f}-{start + length:4.1f}s")
 
     # Voice: level to target, tame peaks, remove rumble.
@@ -124,30 +147,109 @@ def main():
     voice = ff_filter(voice, f"highpass=f=60,volume={gain:.2f}dB,"
                               f"alimiter=limit=0.84:level=0:attack=4:release=60", 1)
     print(f"\nvoice: I={i_raw} LUFS peak={tp_raw} dBFS -> gain {gain:+.2f} dB, limited at -1.5 dBFS")
+    write_wav32(TMP / "stem_voice.wav", voice)
+    return voice, place
 
-    mix = np.repeat(voice[:, None], 2, axis=1)
+
+def duck_curve(n, place, speech_db=MUSIC_SPEECH_DB, gap_db=MUSIC_GAP_DB):
+    """Music gain over time: gap_db in the pauses, speech_db under each line."""
+    t = np.arange(n) / SR
+    w = np.zeros(n)
+    for k, (a, b) in enumerate(place):
+        if k == len(place) - 1:
+            b -= END_EARLY
+        up = np.clip((t - (a - DUCK_ATTACK)) / DUCK_ATTACK, 0.0, 1.0)
+        down = np.clip(1.0 - (t - b) / DUCK_RELEASE, 0.0, 1.0)
+        w = np.maximum(w, np.minimum(up, down))
+    w = 0.5 - 0.5 * np.cos(np.pi * w)                       # smooth the corners
+    return (10.0 ** ((gap_db + (speech_db - gap_db) * w) / 20.0)).astype(np.float32)
+
+
+def build_music(path, n, place, duck=True, speech_db=MUSIC_SPEECH_DB, gap_db=MUSIC_GAP_DB):
+    """Load a music file, level it to gap_db below the voice, duck it to speech_db under speech."""
+    music = decode(path, ch=2)
+    if len(music) < n:
+        music = np.vstack([music, np.zeros((n - len(music), 2), np.float32)])
+    music = music[:n]
+    write_wav32(TMP / "music_raw.wav", music)
+    i_raw, _ = loudness(TMP / "music_raw.wav")
+    target = MIX_LUFS + gap_db
+    music = music * np.float32(10.0 ** ((target - i_raw) / 20.0))
+    if not duck:
+        return music
+    music = music * duck_curve(n, place, speech_db, gap_db)[:, None]
+    speaking = np.zeros(n, dtype=bool)
+    for a, b in place:
+        speaking[int(a * SR):int(b * SR)] = True
+    write_wav32(TMP / f"stem_{path.stem}.wav", music)
+    print(f"music {path.name}: I={i_raw} LUFS -> gain {target - i_raw:+.2f} dB; "
+          f"under speech {dbfs(music[speaking]):.1f} dBFS rms, in pauses {dbfs(music[~speaking]):.1f} dBFS rms")
+    return music
+
+
+def write_mix(voice, music, target, label, lufs=MIX_LUFS):
+    """Mix, normalise to `lufs`, limit, and mux with the untouched picture."""
+    mix = np.repeat(voice[:, None], 2, axis=1) if voice is not None else np.zeros_like(music)
+    if music is not None:
+        mix = mix + music
     write_wav32(TMP / "mix_raw.wav", mix)
     i_mix, tp_mix = loudness(TMP / "mix_raw.wav")
-    final_gain = MIX_LUFS - i_mix
+    final_gain = lufs - i_mix
     final = ff_filter(mix, f"volume={final_gain:.2f}dB,alimiter=limit={CEILING}:level=0:attack=4:release=60", 2)
     write_wav16(TMP / "mix.wav", final)
     i_fin, tp_fin = loudness(TMP / "mix.wav")
-    print(f"final audio: I={i_fin} LUFS peak={tp_fin} dBFS")
+    print(f"{label}: raw I={i_mix} LUFS peak={tp_mix} dBFS -> gain {final_gain:+.2f} dB; "
+          f"final I={i_fin} LUFS peak={tp_fin} dBFS")
 
     subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-i", str(SOURCE), "-i", str(TMP / "mix.wav"),
                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
-                    "-ar", str(SR), "-t", str(DURATION), "-movflags", "+faststart", str(TARGET)], check=True)
-    print(f"\nwrote {TARGET.relative_to(ROOT)} ({TARGET.stat().st_size:,} bytes)")
+                    "-ar", str(SR), "-t", str(DURATION), "-movflags", "+faststart", str(target)], check=True)
+    print(f"wrote {target.relative_to(ROOT)} ({target.stat().st_size:,} bytes)")
 
     def video_md5(path):
         r = subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-i", str(path), "-map", "0:v",
                             "-c", "copy", "-f", "md5", "-"], capture_output=True, text=True)
         return r.stdout.strip()
 
-    same = video_md5(SOURCE) == video_md5(TARGET)
-    print(f"picture identical to source: {same}")
-    if not same:
+    if video_md5(SOURCE) != video_md5(target):
         raise SystemExit("video stream changed")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--music", type=Path, default=None, help="music bed (WAV/MP3) to mix under the voice")
+    ap.add_argument("--output", type=Path, default=None, help="output MP4 (default depends on the mode)")
+    ap.add_argument("--music-only", action="store_true", help="with --music: write the music without the voice")
+    ap.add_argument("--speech-db", type=float, default=MUSIC_SPEECH_DB,
+                    help="music level under speech, dB relative to the voice (default %(default)s)")
+    ap.add_argument("--gap-db", type=float, default=MUSIC_GAP_DB,
+                    help="music level in the pauses and at the end, dB relative to the voice (default %(default)s)")
+    ap.add_argument("--previews", action="store_true",
+                    help="write voice+music and music-only previews for the three tracks in assets/music")
+    args = ap.parse_args()
+
+    levels = {"speech_db": args.speech_db, "gap_db": args.gap_db}
+    n = int(SR * DURATION)
+    voice, place = build_voice(n)
+    print(f"voice level: {dbfs(voice):.1f} dBFS rms (mono, both channels -> -14 LUFS)")
+
+    if args.previews:
+        for k, name in TRACKS.items():
+            music = build_music(ROOT / "assets" / "music" / name, n, place, **levels)
+            write_mix(voice, music, OUT / f"short_100taka_music{k}.mp4", f"track {k} + voice")
+            alone = build_music(ROOT / "assets" / "music" / name, n, place, duck=False, **levels)
+            write_mix(None, alone, OUT / f"short_100taka_music{k}_only.mp4", f"track {k} alone", lufs=ALONE_LUFS)
+        return
+
+    if args.music is None:
+        write_mix(voice, None, args.output or OUT / "short_100taka_voice.mp4", "voice only")
+        return
+
+    music = build_music(args.music.resolve(), n, place, duck=not args.music_only, **levels)
+    default = OUT / ("short_100taka_music_only.mp4" if args.music_only else "short_100taka_music.mp4")
+    write_mix(None if args.music_only else voice, music, args.output or default,
+              "music only" if args.music_only else "voice + music",
+              lufs=ALONE_LUFS if args.music_only else MIX_LUFS)
 
 
 if __name__ == "__main__":
