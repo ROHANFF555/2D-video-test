@@ -189,6 +189,7 @@ def build_music(path, n, place, duck=True, speech_db=MUSIC_SPEECH_DB, gap_db=MUS
 
 def write_mix(voice, music, target, label, lufs=MIX_LUFS):
     """Mix, normalise to `lufs`, limit, and mux with the untouched picture."""
+    target = Path(target).resolve()
     mix = np.repeat(voice[:, None], 2, axis=1) if voice is not None else np.zeros_like(music)
     if music is not None:
         mix = mix + music
