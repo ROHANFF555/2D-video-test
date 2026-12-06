@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the "১০০ টাকা" Short: 2D hook, three 2D scenes and the AI-chat screen segment.
 
-Timeline (19 s): hook 4 s | spend 3 s | screen 4 s | boost 5 s | ask 3 s
+Timeline (18.5 s, see timeline.py): hook 3.1 s | spend 2.4 s | screen 4.4 s | boost 6.0 s | ask 2.6 s
 
 Usage:
   python render_100taka.py                 # full draft with captions
@@ -11,7 +11,8 @@ Usage:
   python render_100taka.py --only-hook     # the 4 s hook on its own
                                           # -> ../outputs/hook_100taka_2d.mp4
 
-Everything is 1080x1920, 30 fps, H.264, no audio; the voice is mixed by mix_100taka_tts.py.
+Everything is 1080x1920, 30 fps, H.264 at 8 Mbps (YouTube's recommended upload bitrate for 1080p30),
+no audio; the voice is mixed by mix_100taka_tts.py.
 
 The screen segment is built from the user's own AI-chat screenshots, cropped to the chat
 area by crop_screen.py and stored in assets/screen/ (chat_prompt.png and chat_post1.png to
@@ -33,6 +34,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sprites import ease_out, paste_centered, pill_sprite, text_sprite  # noqa: E402
+from timeline import DURATION, SCENES  # noqa: E402
 from render_short import BG, CORAL, CYAN, LIME, MUTED, PANEL2, WHITE, draw_text, pop, shaped_mask, smooth  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
@@ -40,8 +42,8 @@ W, H, FPS = 1080, 1920, 30
 CAPTION_SIZE, CAPTION_Y = 46, 1262
 
 CAP_SPEND = "আমি হলে এখনই খরচ করতাম না।"
-CAP_SCREEN = "AI-কে দিয়ে দোকানের তিনটা পোস্ট\nলিখিয়ে ফ্রি দিতাম।"
-CAP_BOOST = "মানুষ যেটা নিজে থেকে পছন্দ করে,\n১০০ টাকা শুধু সেটাতেই বুস্ট করতাম।"
+CAP_SCREEN = "AI দিয়ে দোকানের জন্য তিনটি পোস্ট\nবিনা খরচে তৈরি করতাম।"
+CAP_BOOST = "যে পোস্টে বেশি ইনবক্স বা অর্ডারের আগ্রহ আসত,\n১০০ টাকা শুধু সেটাতেই বুস্ট করতাম।"
 
 _TOP = np.array((9, 20, 35), dtype=float)
 _BOTTOM = np.array((5, 11, 22), dtype=float)
@@ -191,16 +193,6 @@ def make_cursor():
     return s
 
 
-def heart_points(cx, cy, size):
-    pts = []
-    for i in range(40):
-        a = math.tau * i / 40
-        x = 16 * math.sin(a) ** 3
-        y = -(13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a))
-        pts.append((cx + x * size / 17, cy + y * size / 17))
-    return pts
-
-
 def star_points(cx, cy, r):
     k = r * 0.34
     return [(cx, cy - r), (cx + k, cy - k), (cx + r, cy), (cx + k, cy + k),
@@ -222,29 +214,46 @@ BURST = [(_rng.uniform(0, math.tau), _rng.uniform(190, 470), _rng.choice((LIME, 
           _rng.uniform(0.8, 1.25)) for _ in range(22)]
 
 
-# ----------------------------------------------------------------------------- hook (0-4 s)
-HOOK_NOTE = make_note(2.3)
-HOOK_BIG = text_sprite("১০০ টাকা", 220, LIME)[0]
-HOOK_TAG = pill_sprite("ডিজিটাল মার্কেটিং", 68, CYAN, (14, 30, 46, 235), (46, 77, 91))
+# ----------------------------------------------------------------------------- hook (0-3.1 s)
+HOOK_NOTE = make_note(2.1)
+HOOK_L1 = text_sprite("ডিজিটাল মার্কেটিংয়ে", 100, CYAN)[0]
+HOOK_BIG = text_sprite("১০০ টাকা", 200, LIME)[0]
+HOOK_MARK_SIZE = 190
+HOOK_MARK = text_sprite("?", HOOK_MARK_SIZE, LIME)[0]
+_big_w, _big_h = shaped_mask("১০০ টাকা", 200).size
+BIG_MARK_GAP = 2                                    # the "?" glyph carries its own side bearing
+BIG_TOTAL = _big_w + BIG_MARK_GAP + HOOK_MARK.width - 6
+BIG_X0 = (W - BIG_TOTAL) / 2
+BIG_CX = BIG_X0 + _big_w / 2
+BIG_MARK_CX = BIG_X0 + _big_w + BIG_MARK_GAP + HOOK_MARK.width / 2 - 6
+BIG_Y, L1_Y = 1025, 830
+BIG_MARK_CY = BIG_Y - _big_h / 2 + 0.94 * 200 - (0.94 * HOOK_MARK_SIZE - HOOK_MARK.height / 2)   # same baseline
 HOOK_CHIPS = [pill_sprite(txt, 60, WHITE, col + (255,), None, pad_x=34, pad_y=12)
               for txt, col in zip(("বুস্ট", "পোস্ট", "অ্যাড"), ((35, 116, 225), (124, 77, 255), (255, 122, 103)))]
 HOOK_CHIP_X = (270, 500, 730)
-HOOK_CHIP_Y = 1270
-HOOK_CHIP_T = (1.50, 1.75, 2.00)
-HOOK_CURSOR_KEYS = [(1.55, 930, 1640), (1.95, 270, 1300), (2.25, 500, 1300), (2.55, 730, 1300),
-                    (2.95, 700, 1500), (4.00, 722, 1510)]
-Q_SIZE, Q_Y, Q_CX, Q_GAP = 124, 1352, 510, 32
+HOOK_CHIP_Y = 1425
+HOOK_CHIP_T = (1.45, 1.70, 1.95)
+HOOK_CURSOR_KEYS = [(1.30, 930, 1795), (1.75, 270, 1455), (2.05, 500, 1455), (2.35, 730, 1455),
+                    (2.75, 700, 1655), (3.10, 722, 1665)]
+Q_SIZE, Q_Y, Q_CX, Q_GAP = 124, 1190, 510, 32
 Q_WORDS = ("তুমি", "কী", "করবে")
-Q_T = (2.55, 2.88, 3.08)
-Q_MARK_T = 3.30
 _q_masks = [shaped_mask(w, Q_SIZE) for w in Q_WORDS]
 _q_sprites = [text_sprite(w, Q_SIZE, WHITE)[0] for w in Q_WORDS]
-_q_pad = max(6, Q_SIZE // 5)
 Q_MARK_SIZE = 190
 Q_MARK = text_sprite("?", Q_MARK_SIZE, LIME)[0]
-Q_TOTAL = sum(m.width for m in _q_masks) + Q_GAP * 3 + Q_MARK.width - 6
+Q_MARK_GAP = 8
+Q_TOTAL = sum(m.width for m in _q_masks) + Q_GAP * 2 + Q_MARK_GAP + Q_MARK.width - 6
 Q_MARK_CX = Q_CX + Q_TOTAL / 2 - Q_MARK.width / 2 + 6
 Q_MARK_CY = Q_Y + 0.94 * Q_SIZE - (0.94 * Q_MARK_SIZE - Q_MARK.height / 2)   # same baseline as the words
+# The voice says "ডিজিটাল মার্কেটিংয়ে" 0.1-1.2 s, "১০০ টাকা?" 1.3-2.0 s, "তুমি কী করবে?" 2.2-3.0 s:
+# each line pulses when it is spoken.
+BIG_PULSE_T, Q_PULSE_T = 1.30, 2.24
+
+
+def bump(t, t0, dur=0.36, amp=0.09):
+    """Scale factor 1 -> 1 + amp -> 1 between t0 and t0 + dur."""
+    k = (t - t0) / dur
+    return 1.0 + amp * math.sin(math.pi * k) if 0 < k < 1 else 1.0
 
 
 def hook_note_pose(t):
@@ -254,7 +263,7 @@ def hook_note_pose(t):
     sc = 0.42 + 0.58 * pop(k)
     rot = -110 * (1 - e) - 8
     cx = 540 + 70 * (1 - e)
-    cy = 470 - 50 * (1 - e)
+    cy = 510 - 50 * (1 - e)
     if t > 0.32:
         u = t - 0.32
         cy += 12 * math.sin(math.tau * u / 1.7)
@@ -264,7 +273,8 @@ def hook_note_pose(t):
 
 
 def scene_hook(t):
-    """"তোমাকে ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা দিলে তুমি কী করবে?" - the note flies in, the options appear, the question lands."""
+    """“ডিজিটাল মার্কেটিংয়ে ১০০ টাকা? তুমি কী করবে?” - the whole question is on the first frame,
+    the note flies in and the three options pop up."""
     img = background(t)
     fx, fd = new_layer()
     for x0, y0, speed, phase, size, col in SPARKLES:
@@ -278,7 +288,7 @@ def scene_hook(t):
         for ang, reach, col, size in BURST:
             r = size * 9 * (1 - tb) + 2
             x = 540 + math.cos(ang) * reach * dist
-            y = 470 + math.sin(ang) * reach * dist * 0.8
+            y = 510 + math.sin(ang) * reach * dist * 0.8
             fd.ellipse((x - r, y - r, x + r, y + r), fill=col + (int(255 * (1 - tb)),))
     img.alpha_composite(fx)
 
@@ -289,10 +299,19 @@ def scene_hook(t):
     cx, cy, sc, rot = hook_note_pose(t)
     put(img, rotated(scaled(HOOK_NOTE, sc), rot), cx, cy)
 
-    # Both words are on screen inside the first third of a second: "১০০ টাকা" and "ডিজিটাল মার্কেটিং".
-    put(img, scaled(HOOK_BIG, 0.8 + 0.2 * pop(clamp01(t / 0.28))), 540, 890)
-    a = smooth(t / 0.22)
-    put(img, HOOK_TAG, 540 - 760 * (1 - ease_out(t / 0.32)), 1112, a)
+    # All three lines are fully visible from the very first frame (it is also the cover frame).
+    put(img, HOOK_L1, W / 2, L1_Y)
+    b = bump(t, BIG_PULSE_T)
+    put(img, scaled(HOOK_BIG, b), BIG_CX, BIG_Y)
+    put(img, rotated(scaled(HOOK_MARK, b * (1 + 0.10 * abs(math.sin(math.tau * t / 0.9)))),
+                      6 * math.sin(math.tau * t / 1.1)), BIG_MARK_CX, BIG_MARK_CY)
+    q = bump(t, Q_PULSE_T, amp=0.07)
+    x = Q_CX - Q_TOTAL / 2
+    for mask, sprite in zip(_q_masks, _q_sprites):
+        put(img, scaled(sprite, q), x + mask.width / 2, Q_Y + mask.height / 2)
+        x += mask.width + Q_GAP
+    put(img, rotated(scaled(Q_MARK, q * (1 + 0.12 * abs(math.sin(math.tau * t / 0.8)))),
+                      9 * math.sin(math.tau * t / 1.1)), Q_MARK_CX, Q_MARK_CY)
 
     cur = path(t, HOOK_CURSOR_KEYS)
     for i, chip in enumerate(HOOK_CHIPS):
@@ -301,29 +320,9 @@ def scene_hook(t):
             continue
         x = HOOK_CHIP_X[i]
         y = HOOK_CHIP_Y + 6 * math.sin(math.tau * t / 1.2 - i * 0.9)
-        hover = max(0.0, 1 - math.hypot(cur[0] - x, cur[1] - y) / 150) if t > 1.55 else 0.0
+        hover = max(0.0, 1 - math.hypot(cur[0] - x, cur[1] - y) / 150) if t > HOOK_CURSOR_KEYS[0][0] else 0.0
         put(img, scaled(chip, k * (1 + 0.16 * hover)), x, y - 8 * hover)
-
-    x = Q_CX - Q_TOTAL / 2
-    for i, (mask, sprite) in enumerate(zip(_q_masks, _q_sprites)):
-        k = clamp01((t - Q_T[i]) / 0.26)
-        if k > 0:
-            yoff = (1 - ease_out(k)) * 46
-            img.alpha_composite(faded(sprite, smooth(k)), (round(x - _q_pad), round(Q_Y - _q_pad + yoff)))
-        x += mask.width + Q_GAP
-    k = clamp01((t - Q_MARK_T) / 0.3)
-    if k > 0:
-        s = (0.4 + 0.6 * pop(k)) * (1 + 0.12 * abs(math.sin(math.tau * (t - Q_MARK_T) / 0.8)))
-        r = 9 * math.sin(math.tau * (t - Q_MARK_T) / 1.1)
-        put(img, rotated(scaled(Q_MARK, s), r), Q_MARK_CX, Q_MARK_CY)
-        tr = (t - 3.55) / 0.4
-        if 0 < tr < 1:                               # the cursor taps the question mark
-            fx2, fd2 = new_layer()
-            rr = 26 + 70 * tr
-            fd2.ellipse((Q_MARK_CX - rr, Q_MARK_CY - rr, Q_MARK_CX + rr, Q_MARK_CY + rr),
-                        outline=LIME + (int(220 * (1 - tr)),), width=6)
-            img.alpha_composite(fx2)
-    if t > 1.55:
+    if t > HOOK_CURSOR_KEYS[0][0]:
         put_tip(img, CURSOR, cur[0] - 8, cur[1] - 6)
 
     ts = (t - 0.26) / 0.22                           # short screen shake on landing
@@ -335,7 +334,7 @@ def scene_hook(t):
     return img
 
 
-# ----------------------------------------------------------------------------- spend (4-7 s)
+# ----------------------------------------------------------------------------- spend (3.1-5.5 s)
 BTN_Y = 420
 
 
@@ -377,39 +376,62 @@ def scene_spend(t):
     return img
 
 
-# ----------------------------------------------------------------------------- screen (7-11 s)
+# ----------------------------------------------------------------------------- screen (5.5-9.9 s)
 SCREEN_DIR = ROOT.parent / "assets" / "screen"
 PROMPT_CROP = SCREEN_DIR / "chat_prompt.png"
 POST_CROPS = [SCREEN_DIR / f"chat_post{i}.png" for i in (1, 2, 3)]   # written by crop_screen.py
 CARD_X, CARD_W = 40, 1000                         # the "screen" card
 CARD_CY = 740                                      # ... centred on this line
-CARD_H0, CARD_H1 = 430, 920                        # ... starts as a composer box, grows for the three answers
+CARD_H0, CARD_H1 = 540, 920                        # ... starts as a composer box, grows for the answers
 CHAT_BG = (33, 33, 33)
 SHARP = ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2)
 PROMPT_ZOOM = 1.25                                # the whole composer box fits the card width, nothing is cut off
+PROMPT_LINE1 = (16, 12, 414, 50)                   # the first line of the prompt, in crop pixels
+LINE1_ZOOM = 2.2                                   # ... shown again, large, above the composer
 SEND_BTN = (747, 184)                             # send button centre inside chat_prompt.png
 PROMPT_RULE = (26, 51, 404)                       # underline of the first prompt line in crop pixels: x0, y, x1
-POST_ZOOM = 2.2                                   # the three answers fill the card at caption size
-POST_GAP = 18
-POST_T = (1.15, 1.60, 2.05)                       # the three posts arrive one after another
-POST_BADGES = [pill_sprite(f"পোস্ট {n}", 34, LIME, (14, 30, 46, 235), (46, 77, 91))
-               for n in ("১", "২", "৩")]
+POST1_ZOOM = 2.3                                   # the first answer is shown at caption size
+THUMB_ZOOM = 1.15                                  # the other two are thumbnails under the note
+THUMB_GAP = 20
+POST_T = (1.15, 1.80)                              # the first post, then the note and the two thumbnails
+POST_BADGE = pill_sprite("পোস্ট ১", 34, LIME, (14, 30, 46, 235), (46, 77, 91))
+POSTS_NOTE, POSTS_NOTE_PAD = text_sprite("আরও ২টি পোস্ট তৈরি হয়েছে", 40, LIME)
 SCREEN_CHIP = pill_sprite("AI চ্যাট: উদাহরণ", 40, CYAN, (14, 30, 46, 235), (46, 77, 91))
+
+
+def digit_badge(text):
+    """A small round badge with one Bangla digit."""
+    m = shaped_mask(text, 30)
+    s = Image.new("RGBA", (56, 56), (0, 0, 0, 0))
+    ImageDraw.Draw(s).ellipse((1, 1, 54, 54), fill=(14, 30, 46, 240), outline=LIME + (255,), width=3)
+    s.paste(Image.new("RGBA", m.size, LIME + (255,)), ((56 - m.width) // 2, (56 - m.height) // 2), m)
+    return s
+
+
+THUMB_BADGES = [digit_badge(n) for n in ("২", "৩")]
+
+
+def rounded_image(im, radius):
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=radius, fill=255)
+    im.putalpha(m)
+    return im
 
 
 def load_screen():
     if not (PROMPT_CROP.exists() and all(p.exists() for p in POST_CROPS)):
         return None
     prompt = Image.open(PROMPT_CROP).convert("RGB")
+    line1 = prompt.crop(PROMPT_LINE1)
+    line1 = rounded_image(line1.resize((round(line1.width * LINE1_ZOOM), round(line1.height * LINE1_ZOOM)),
+                                       Image.LANCZOS).filter(SHARP), 18)
     posts = []
-    for p in POST_CROPS:
+    for i, p in enumerate(POST_CROPS):
         im = Image.open(p).convert("RGB")
-        im = im.resize((round(im.width * POST_ZOOM), round(im.height * POST_ZOOM)), Image.LANCZOS).filter(SHARP)
-        m = Image.new("L", im.size, 0)
-        ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=24, fill=255)
-        im.putalpha(m)
-        posts.append(im)
-    return prompt, posts
+        zoom = POST1_ZOOM if i == 0 else THUMB_ZOOM
+        im = im.resize((round(im.width * zoom), round(im.height * zoom)), Image.LANCZOS).filter(SHARP)
+        posts.append(rounded_image(im, 24 if i == 0 else 16))
+    return prompt, line1, posts[0], posts[1:]
 
 
 def screen_placeholder(t):
@@ -428,10 +450,10 @@ def screen_placeholder(t):
 
 
 def scene_screen(t, shots):
-    """AI-কে দিয়ে দোকানের তিনটা পোস্ট লিখিয়ে ফ্রি দিতাম।" - the whole prompt is shown, sent, the three posts arrive."""
+    """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the prompt (key line large) is sent, the posts arrive."""
     if shots is None:
         return screen_placeholder(t)
-    prompt_src, posts = shots
+    prompt_src, line1, post1, thumbs = shots
     x0 = CARD_X
     grow = smooth((t - 1.02) / 0.38)                # the composer box grows into a full screen for the answers
     ch = round(CARD_H0 + (CARD_H1 - CARD_H0) * grow)
@@ -448,25 +470,48 @@ def scene_screen(t, shots):
     px = (CARD_W - big.width) / 2
     py = (CARD_H0 - big.height) / 2 - (CARD_CY - CARD_H0 // 2 - y0) - 460 * k
     comp(card, faded(big, 1 - k), px, py)
-    u = smooth((t - 0.12) / 0.5)                   # the first line is underlined while it is read
+    u = smooth((t - 0.12) / 0.5)                   # the first line is underlined while it is read ...
     if u > 0 and k < 1:
         rx0, ry, rx1 = PROMPT_RULE
         cd.line((px + rx0 * PROMPT_ZOOM, py + ry * PROMPT_ZOOM,
                  px + (rx0 + (rx1 - rx0) * u) * PROMPT_ZOOM, py + ry * PROMPT_ZOOM),
                 fill=LIME + (int(255 * (1 - k)),), width=6)
+    c = ease_out((t - 0.10) / 0.3)                 # ... and shown large above the composer
+    if c > 0 and k < 1:
+        a = c * (1 - k)
+        lx = (CARD_W - line1.width) / 2
+        ly = py - line1.height - 24 + 18 * (1 - c)
+        comp(card, faded(line1, a), lx, ly)
+        cd.rounded_rectangle((lx, ly, lx + line1.width - 1, ly + line1.height - 1), radius=18,
+                             outline=LIME + (int(255 * a),), width=3)
+        tip = lx + 150
+        cd.polygon(((tip - 16, ly + line1.height - 1), (tip + 16, ly + line1.height - 1), (tip, ly + line1.height + 15)),
+                   fill=LIME + (int(255 * a),))
 
-    top = (CARD_H1 - (3 * posts[0].height + 2 * POST_GAP)) / 2 - (CARD_CY + CARD_H1 // 2 - (y0 + ch))
-    for i, post in enumerate(posts):
-        p = ease_out((t - POST_T[i]) / 0.4)
-        if p <= 0:
-            continue
-        sx = (CARD_W - post.width) / 2
-        sy = top + i * (post.height + POST_GAP) + 240 * (1 - p)
-        comp(card, faded(post, p), sx, sy)
-        cd.rounded_rectangle((sx, sy, sx + post.width - 1, sy + post.height - 1), radius=24,
+    note_h = POSTS_NOTE.height - 2 * POSTS_NOTE_PAD
+    block_h = post1.height + 30 + note_h + 14 + thumbs[0].height
+    top = (CARD_H1 - block_h) / 2 - (CARD_CY + CARD_H1 // 2 - (y0 + ch))
+    p = ease_out((t - POST_T[0]) / 0.4)            # the first post, large
+    if p > 0:
+        sx = (CARD_W - post1.width) / 2
+        sy = top + 240 * (1 - p)
+        comp(card, faded(post1, p), sx, sy)
+        cd.rounded_rectangle((sx, sy, sx + post1.width - 1, sy + post1.height - 1), radius=24,
                              outline=(86, 110, 128, int(255 * p)), width=3)
-        badge = POST_BADGES[i]                     # "পোস্ট ১/২/৩" sits in the empty corner of the last line
-        comp(card, faded(badge, p), sx + post.width - badge.width - 16, sy + post.height - badge.height - 14)
+        comp(card, faded(POST_BADGE, p), sx + post1.width - POST_BADGE.width - 16,
+             sy + post1.height - POST_BADGE.height - 14)
+    q = ease_out((t - POST_T[1]) / 0.4)            # the note and the two other posts as thumbnails
+    if q > 0:
+        ny = top + post1.height + 30 + 20 * (1 - q)
+        comp(card, faded(POSTS_NOTE, q), (CARD_W - POSTS_NOTE.width) / 2, ny - POSTS_NOTE_PAD)
+        ty = ny + note_h + 14 + 120 * (1 - q)
+        for i, th in enumerate(thumbs):
+            tx = (CARD_W - (2 * th.width + THUMB_GAP)) / 2 + i * (th.width + THUMB_GAP)
+            comp(card, faded(th, q), tx, ty)
+            cd.rounded_rectangle((tx, ty, tx + th.width - 1, ty + th.height - 1), radius=16,
+                                 outline=(86, 110, 128, int(255 * q)), width=3)
+            b = THUMB_BADGES[i]
+            comp(card, faded(b, q), tx + th.width - b.width - 12, ty + th.height - b.height - 12)
 
     card.putalpha(ImageChops.multiply(card.getchannel("A"), mask))
     img.alpha_composite(card, (x0, y0))
@@ -485,20 +530,24 @@ def scene_screen(t, shots):
     return img
 
 
-# ----------------------------------------------------------------------------- boost (11-16 s)
+# ----------------------------------------------------------------------------- boost (9.9-15.9 s)
 CARD_L, CARD_R, CARD_H = 230, 850, 250
 CARD_Y = (330, 620, 910)
 CARD_COL = (CYAN, LIME, CORAL)
-HEARTS = (1, 3, 1)
-HEART_T = ((0.70,), (0.80, 0.95, 1.10), (1.20,))    # after the posts have been published for free
+# Message bubbles per post: when each one pops up. The middle post gets the most interest.
+BUBBLES = ((0.95,), (1.55, 1.95, 2.35), (1.25,))
+BUBBLE_DX, BUBBLE_GAP = 36, 80         # first bubble's offset from the text column, spacing between them
+SELECT_T = 3.0                          # the post with the most messages is picked
+NOTE_T, NOTE_LAND = 4.0, 4.9            # the note flies in and lands on that post ...
+PILL_T = 4.95                           # ... and turns into the boost pill
 BOOST_Y = 715          # where the note lands on the middle card and turns into the boost pill
 BOOST_TAP = (760, 730)
-BOOST_CURSOR_KEYS = [(0.75, 1010, 1560), (1.20, BOOST_TAP[0], BOOST_TAP[1]), (1.50, BOOST_TAP[0], BOOST_TAP[1]),
-                     (1.95, 1120, 1380)]
+BOOST_CURSOR_KEYS = [(2.45, 1010, 1560), (2.95, BOOST_TAP[0], BOOST_TAP[1]), (3.30, BOOST_TAP[0], BOOST_TAP[1]),
+                     (3.75, 1120, 1380)]
 
-# the three steps of this scene: publish for free -> people choose -> the 100 taka only boosts
-STEP_LABELS = ("ফ্রি পোস্ট", "মানুষ পছন্দ করে", "১০০ টাকা বুস্ট")
-STEP_T = (0.0, 0.65, 2.15)                        # when each step lights up
+# the three steps of this scene: publish for free -> more inbox/order interest -> the 100 taka only boosts that one
+STEP_LABELS = ("ফ্রি পোস্ট", "বেশি ইনবক্স/অর্ডার", "১০০ টাকা বুস্ট")
+STEP_T = (0.0, 0.65, PILL_T)                       # when each step lights up
 STEP_Y, STEP_GAP = 272, 14
 STEP_ON = [pill_sprite(s, 38, BG, LIME + (255,), None, pad_x=26, pad_y=8) for s in STEP_LABELS]
 STEP_OFF = [pill_sprite(s, 38, MUTED, (15, 29, 48, 235), (46, 77, 91), pad_x=26, pad_y=8) for s in STEP_LABELS]
@@ -534,8 +583,20 @@ def draw_card(d, i, dx=0):
     return bx, y + 178
 
 
+def draw_bubble(d, cx, cy, s=1.0, col=CYAN, alpha=255):
+    """A chat bubble with three dots: a message from an interested buyer (an illustration)."""
+    w, h = 58 * s, 42 * s
+    x0, y0, x1, y1 = cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
+    d.rounded_rectangle((x0, y0, x1, y1), radius=14 * s, fill=col + (alpha,))
+    d.polygon(((x0 + 9 * s, y1 - 3 * s), (x0 + 27 * s, y1 - 3 * s), (x0 + 7 * s, y1 + 13 * s)), fill=col + (alpha,))
+    r = 4.2 * s
+    for k in (-1, 0, 1):
+        d.ellipse((cx + k * 14 * s - r, cy - r, cx + k * 14 * s + r, cy + r), fill=BG + (alpha,))
+
+
 def scene_boost(t):
-    """"মানুষ যেটা নিজে থেকে পছন্দ করে, ১০০ টাকা শুধু সেটাতেই বুস্ট করতাম।" - three posts, one gets the note."""
+    """“যে পোস্টে বেশি ইনবক্স বা অর্ডারের আগ্রহ আসত, ১০০ টাকা শুধু সেটাতেই বুস্ট করতাম।”
+    - three posts, the one with the most messages gets the note."""
     img = background(t)
     d = ImageDraw.Draw(img, "RGBA")
     fx, fd = new_layer()
@@ -543,8 +604,8 @@ def scene_boost(t):
     for i in range(3):
         on = t >= STEP_T[i]
         pill = STEP_ON[i] if on else STEP_OFF[i]
-        bump = 1 + 0.10 * math.sin(math.pi * clamp01((t - STEP_T[i]) / 0.3)) if on else 1.0
-        put(img, scaled(pill, bump), sx + pill.width / 2, STEP_Y)
+        bump_k = 1 + 0.10 * math.sin(math.pi * clamp01((t - STEP_T[i]) / 0.3)) if on else 1.0
+        put(img, scaled(pill, bump_k), sx + pill.width / 2, STEP_Y)
         sx += pill.width
         if i < 2:
             put(img, STEP_ARROW, sx + STEP_GAP + STEP_ARROW.width / 2, STEP_Y)
@@ -552,14 +613,14 @@ def scene_boost(t):
     for i in range(3):                             # the posts slide in one after another
         dx = int((1 - ease_out((t - i * 0.08) / 0.42)) * 980)
         bx, hy = draw_card(d, i, dx)
-        for k in range(HEARTS[i]):
-            p = pop((t - HEART_T[i][k]) / 0.22)
+        for k, tb in enumerate(BUBBLES[i]):
+            p = pop((t - tb) / 0.22)
             if p > 0:
                 beat = 1.0
-                if t > HEART_T[i][k] + 0.25:
-                    beat = 1 + 0.12 * math.sin(math.tau * t / 0.7 + k * 1.3 + i)
-                d.polygon(heart_points(bx + 28 + k * 68, hy, 24 * min(p, 1.2) * beat), fill=CORAL + (255,))
-    hl = smooth((t - 1.3) / 0.4)
+                if t > tb + 0.25:
+                    beat = 1 + 0.08 * math.sin(math.tau * t / 0.7 + k * 1.3 + i)
+                draw_bubble(d, bx + BUBBLE_DX + k * BUBBLE_GAP, hy, min(p, 1.2) * beat)
+    hl = smooth((t - SELECT_T) / 0.4)
     if hl > 0:
         # Dim the inside of the two other posts on a separate layer (ImageDraw on an RGBA
         # frame replaces pixels instead of blending), so they stay visible but clearly not chosen.
@@ -570,53 +631,57 @@ def scene_boost(t):
             dd.rounded_rectangle((CARD_L + 5, y + 5, CARD_R - 5, y + CARD_H - 5), radius=26, fill=BG + (int(125 * hl),))
         img.alpha_composite(dim)
         y = CARD_Y[1]
-        glow = 2 * (0.5 + 0.5 * math.sin(math.tau * (t - 1.3) / 0.9)) if t > 1.8 else 0.0
+        glow = 2 * (0.5 + 0.5 * math.sin(math.tau * (t - SELECT_T) / 0.9)) if t > SELECT_T + 0.5 else 0.0
         d.rounded_rectangle((CARD_L - 3, y - 3, CARD_R + 3, y + CARD_H + 3), radius=32, outline=LIME + (255,),
                             width=7 + round(glow))
-        p = min(pop((t - 1.45) / 0.3), 1.2)
+        p = min(pop((t - (SELECT_T + 0.25)) / 0.3), 1.2)
         if p > 0:
             cx, cy, r = CARD_R - 4, y + 4, 38 * p
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=LIME + (255,))
             d.line([(cx - 17 * p, cy + 2 * p), (cx - 4 * p, cy + 15 * p), (cx + 19 * p, cy - 13 * p)],
                    fill=BG + (255,), width=max(3, int(9 * p)), joint="curve")
-        for n in range(8):                         # likes keep floating up from the chosen post
-            u = (t - (1.8 + n * 0.42)) / 1.3
+        fb, fbd = new_layer()                     # messages keep floating up from the chosen post
+        for n in range(6):
+            u = (t - (SELECT_T + 0.4 + n * 0.34)) / 1.3
             if 0 < u < 1:
-                hx = CARD_L + 222 + 28 + (n % 3) * 68 + 10 * math.sin(u * 6 + n)
+                hx = CARD_L + 222 + BUBBLE_DX + (n % 3) * BUBBLE_GAP + 10 * math.sin(u * 6 + n)
                 hy2 = y + 178 - 150 * u
-                fd.polygon(heart_points(hx, hy2, 15 * (0.7 + 0.5 * u)), fill=CORAL + (int(230 * (1 - u)),))
-    if t >= 2.1:
-        p = ease_out((t - 2.1) / 1.0)
+                draw_bubble(fbd, hx, hy2, 0.5 + 0.3 * u, alpha=int(230 * (1 - u)))
+        img.alpha_composite(fb)                    # ... under the boost pill, so the pill stays readable
+    if t >= NOTE_T:
+        p = ease_out((t - NOTE_T) / (NOTE_LAND - NOTE_T))
         cx = 540 + (690 - 540) * p
         cy = -150 + (BOOST_Y + 150) * p
-        a = 1 - smooth((t - 3.1) / 0.3)
+        a = 1 - smooth((t - (NOTE_LAND + 0.05)) / 0.25)
         if a > 0:
             note = make_note(0.8).rotate(-20 * (1 - p), resample=Image.BICUBIC, expand=True)
             put(img, note, cx, cy, a)
-        b = smooth((t - 3.15) / 0.3)
-        pulse = 1 + 0.07 * math.sin(math.tau * (t - 3.45) / 0.8) if t > 3.45 else 1.0
+        b = smooth((t - PILL_T) / 0.3)
+        pulse = 1 + 0.07 * math.sin(math.tau * (t - PILL_T - 0.3) / 0.8) if t > PILL_T + 0.3 else 1.0
         pill = scaled(BOOST_SMALL, pulse)
         put(img, pill, 690, BOOST_Y, b)
-        if t > 3.45:                               # the boost pill keeps sending out a ripple
-            tr = ((t - 3.45) % 0.8) / 0.8
+        if t > PILL_T + 0.3:                        # the boost pill keeps sending out a ripple
+            tr = ((t - PILL_T - 0.3) % 0.8) / 0.8
             e = 46 * tr
             fd.rounded_rectangle((690 - pill.width / 2 - e, BOOST_Y - pill.height / 2 - e,
                                   690 + pill.width / 2 + e, BOOST_Y + pill.height / 2 + e),
                                  radius=pill.height / 2 + e, outline=LIME + (int(200 * (1 - tr)),), width=5)
-    tr = (t - 1.30) / 0.42                         # the tap that picks the middle post
+    tr = (t - (SELECT_T - 0.02)) / 0.42            # the tap that picks the middle post
     if 0 < tr < 1:
         r = 18 + 70 * tr
         fd.ellipse((BOOST_TAP[0] - r, BOOST_TAP[1] - r, BOOST_TAP[0] + r, BOOST_TAP[1] + r),
                    outline=WHITE + (int(230 * (1 - tr)),), width=6)
     img.alpha_composite(fx)
-    if 0.75 < t < 1.95:
+    t0, t1 = BOOST_CURSOR_KEYS[0][0], BOOST_CURSOR_KEYS[-1][0]
+    if t0 < t < t1:
         cx, cy = path(t, BOOST_CURSOR_KEYS)
-        put_tip(img, CURSOR, cx - 8, cy - 6, 1 - smooth((t - 1.75) / 0.2))
-    draw_text(img, "উদাহরণ", CARD_R, 1172, 30, MUTED, 200)
+        put_tip(img, CURSOR, cx - 8, cy - 6, 1 - smooth((t - (t1 - 0.2)) / 0.2))
+    # The cards are an illustration of the idea, not a real result: no numbers, no promise of reach or sales.
+    draw_text(img, "উদাহরণ: বেশি ইনবক্স বা অর্ডারের আগ্রহ", W // 2, 1196, 32, MUTED, 800)
     return img
 
 
-# ----------------------------------------------------------------------------- ask (16-19 s)
+# ----------------------------------------------------------------------------- ask (15.9-18.5 s)
 ASK_L1 = text_sprite("১০০ টাকা পেলে তুমি", 80, WHITE)[0]
 ASK_Q = text_sprite("কী করতে", 132, LIME)[0]
 ASK_MARK_SIZE = 170
@@ -629,23 +694,23 @@ ASK_PILL = pill_sprite("কমেন্টে বলো", 44, CYAN, (14, 30, 46,
 
 
 def scene_ask(t):
-    """"তুমি ১০০ টাকা পেলে কী করতে?" - the closing question."""
+    """“তুমি ১০০ টাকা পেলে কী করতে?” - the closing question."""
     img = background(t)
     fx, fd = new_layer()
     bob = math.sin(t * 3.2) * 12
     put(img, rotated(NOTE_BIG, 4 * math.sin(math.tau * t / 2.4)), W / 2, 600 + bob)
     a1 = smooth((t + 0.15) / 0.3)
     paste_centered(img, ASK_L1, W / 2, 800 + int((1 - a1) * 40), a1)
-    a2 = smooth((t - 0.2) / 0.3)
+    a2 = smooth((t - 0.1) / 0.3)
     paste_centered(img, ASK_Q, ASK_QX + ASK_Q.width / 2, 930 + int((1 - a2) * 40), a2)
     if a2 > 0:
         s = 1 + 0.05 * abs(math.sin(math.tau * t / 0.8))
         put(img, rotated(scaled(ASK_MARK, s), 5 * math.sin(math.tau * t / 1.1)), ASK_MARK_CX, ASK_MARK_CY, a2)
-    a3 = smooth((t - 0.8) / 0.3)
-    pulse = 1 + 0.03 * math.sin(math.tau * (t - 1.2) / 0.9) if t > 1.2 else 1.0
+    a3 = smooth((t - 0.55) / 0.3)
+    pulse = 1 + 0.03 * math.sin(math.tau * (t - 0.9) / 0.9) if t > 0.9 else 1.0
     put(img, scaled(ASK_PILL, pulse), W / 2, 1210 + ASK_PILL.height / 2, a3)
     for n in range(3):                             # three comment bubbles drift up, quietly (no tap ring)
-        u = (t - (1.3 + n * 0.6)) / 1.4
+        u = (t - (0.8 + n * 0.35)) / 1.1
         if 0 < u < 1:
             bx = 300 + n * 240
             by = 1500 - 60 * ease_out(u)
@@ -673,14 +738,15 @@ def draw_caption(img, text):
 
 def frames(mode):
     shots = load_screen() if mode == "draft" else None
+    captions = {"spend": CAP_SPEND, "screen": CAP_SCREEN, "boost": CAP_BOOST}
     if mode == "hook":
-        plan = [("hook", 4.0, None)]
+        plan = [("hook", SCENES[0][1])]
     elif mode == "2d":
-        plan = [("spend", 3.0, None), ("boost", 5.0, None), ("ask", 3.0, None)]
+        plan = [(name, dur) for name, dur in SCENES if name != "screen"]
     else:
-        plan = [("hook", 4.0, None), ("spend", 3.0, CAP_SPEND), ("screen", 4.0, CAP_SCREEN),
-                ("boost", 5.0, CAP_BOOST), ("ask", 3.0, None)]
-    for name, dur, cap in plan:
+        plan = list(SCENES)
+    for name, dur in plan:
+        cap = captions.get(name) if mode == "draft" else None
         for i in range(round(FPS * dur)):
             t = i / FPS
             if name == "hook":
@@ -701,9 +767,14 @@ def frames(mode):
 def encode(frame_iter, output: Path):
     output.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    # YouTube's recommended upload bitrate for 1080p SDR at 30 fps is 8 Mbps, with a closed GOP of half
+    # the frame rate. A flat 2D picture needs only about 4.6 Mbps even at near-lossless quality (CRF 18
+    # gave 0.9 Mbps), so the stream is padded to a constant 8 Mbps to match the recommendation.
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "pipe:", "-an", "-c:v", "libx264", "-preset", "medium",
-           "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS), "-movflags", "+faststart", str(output)]
+           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "pipe:", "-an", "-c:v", "libx264", "-preset", "slow",
+           "-b:v", "8M", "-maxrate", "8M", "-bufsize", "16M", "-x264-params", "nal-hrd=cbr",
+           "-g", str(FPS // 2), "-keyint_min", str(FPS // 2), "-sc_threshold", "0",
+           "-pix_fmt", "yuv420p", "-r", str(FPS), "-movflags", "+faststart", str(output)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     n = 0
     try:

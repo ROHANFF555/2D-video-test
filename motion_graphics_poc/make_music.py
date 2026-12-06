@@ -9,14 +9,14 @@ copyright and can be reused, remixed and published without restriction.
     .venv/bin/python motion_graphics_poc/make_music.py --track 2    # one of them
     .venv/bin/python motion_graphics_poc/make_music.py --stats      # print stem levels
 
-Output (44.1 kHz, 16-bit stereo, 19.0 s each):
+Output (44.1 kHz, 16-bit stereo, 18.5 s each):
     assets/music/track1_upbeat.wav    120 BPM   bright, driving, tech / marketing
     assets/music/track2_lofi.wav       80 BPM   warm, relaxed lo-fi
     assets/music/track3_playful.wav   107 BPM   light, bouncy marimba
 
 Each track starts on the first frame and lands a final hit at 18.0 s, right after the
-last spoken line, then rings out to silence at 19.0 s. The same seed is used on every
-run, so the files are reproducible.
+last spoken line, then rings out to silence at 18.5 s (timeline.py). The same seed is
+used on every run, so the files are reproducible.
 
 The balance was set from measurements, not by ear: every track is checked with
 `--stats` and with the octave-band table in the project notes.
@@ -29,9 +29,12 @@ from pathlib import Path
 
 import numpy as np
 
+from timeline import DURATION, MUSIC_HIT
+
 SR = 44100
-DUR = 19.0
+DUR = DURATION
 N = int(SR * DUR)
+assert MUSIC_HIT == 18.0, "the three tracks are written for a final hit at 18.0 s (9 bars of 2 s at 120 BPM)"
 TAIL = SR * 3                      # scratch room for release tails; cut at N
 TAU = 2.0 * np.pi
 OUT = Path(__file__).resolve().parent.parent / "assets" / "music"
@@ -425,7 +428,7 @@ def track_upbeat(stats=False):
         "hat": (S["hat"].out(), 0.25),
         "fx": (S["fx"].out(), 0.14),
         "reverb": (rev, 0.08),
-    }, stats=stats, lp=15000.0, high_db=4.0, mid_cut=-4.0)
+    }, stats=stats, lp=15000.0, high_db=4.0, mid_cut=-4.0, fade_out=0.30)
 
 
 def track_lofi(stats=False):
