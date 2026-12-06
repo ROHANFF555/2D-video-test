@@ -6,7 +6,7 @@
 </style></head><body><main class="wrap"><div class="label" id="label"></div><div class="player"><video id="v" controls autoplay muted loop playsinline preload="auto">এই ব্রাউজারে MP4 চালানো যাচ্ছে না।</video><button id="sound">🔊 সাউন্ড শুনুন</button></div><div class="hint" id="hint"></div><div id="groups" style="display:flex;flex-direction:column;gap:10px;align-items:center"></div></main>
 <script>
 const v=document.getElementById('v'),label=document.getElementById('label'),hint=document.getElementById('hint'),sound=document.getElementById('sound'),groups=document.getElementById('groups');
-const V='?v=20261205a';
+const V='?v=20261206a';
 const groupsDef=[
  {cap:'ভয়েস + মিউজিক',keys:['m1','m2','m3','voice']},
  {cap:'শুধু মিউজিক (ভয়েস নেই)',keys:['o1','o2','o3']},
@@ -45,5 +45,8 @@ for(const g of groupsDef){
  for(const key of g.keys){const x=versions.find(y=>y.key===key);const b=document.createElement('button');b.textContent=x.btn;b.onclick=()=>show(x);buttons[key]=b;row.appendChild(b);}
  box.appendChild(row);groups.appendChild(box);
 }
+// Show only the clips that exist in outputs/; a group without any clip is hidden.
+Promise.all(versions.map(x=>fetch(x.src,{method:'HEAD',cache:'no-store'}).then(r=>{if(!r.ok&&buttons[x.key])buttons[x.key].remove();}).catch(()=>{if(buttons[x.key])buttons[x.key].remove();})))
+ .then(()=>{for(const g of groups.querySelectorAll('.group')){if(!g.querySelector('button'))g.remove();}});
 show(versions[0]);
 </script></body></html>
