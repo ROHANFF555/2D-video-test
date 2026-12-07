@@ -31,3 +31,31 @@ The current no-voice MP4 has timed Bengali captions representing the supplied re
 ## Composition
 
 A high-contrast cold-open poses “১ পণ্য / ফ্রি AI → ৩টি হুক?”, then explicitly shows the AI prompt for a handmade notebook and three buyer angles. The next scene is labelled as AI draft hooks and displays the sample copy for gift, journaling and task-list audiences. The narration script and on-screen captions use the same sequence and wording. The final prompt “আপনার পণ্য কী? কমেন্টে বলুন।” invites a specific comment and the closing artwork echoes the first frame for a soft loop. The sample copy is illustrative, not a claim of sales results.
+
+## The 100-taka Short (18.5 s, with voice)
+
+`render_100taka.py` renders the "১০০ টাকা" Short: 1080x1920, 30 fps, H.264 at 8 Mbps, five scenes
+(hook, spend, screen, boost, ask) with burned-in Bengali captions. `mix_100taka_tts.py` adds the five
+`voice-01` lines and a music bed, ducks the music under the voice and normalises the mix to -14 LUFS.
+
+From the repository root:
+
+```bash
+.venv/bin/python motion_graphics_poc/render_100taka.py --output outputs/short_100taka_draft.mp4
+.venv/bin/python motion_graphics_poc/mix_100taka_tts.py --music assets/music/track1_upbeat.wav \
+    --output outputs/short_100taka_music1.mp4
+```
+
+Scene lengths and the start of every voice line live in `timeline.py`, which both scripts read.
+`make_music.py` synthesizes the three beds in `assets/music/` and expects `MUSIC_HIT` to stay at
+18.0 s. `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot. The MP4s in
+`outputs/` are not checked into Git.
+
+What the video shows, and where it comes from:
+
+- The prompt is the user's own AI-chat screenshot (`assets/screen/chat_prompt.png`; only the red
+  spell-check underline was painted out, on the user's request).
+- The three posts are the AI's own answers from the user's screenshots, re-typeset for a phone. Each
+  one names the product, the price and the shop with its address.
+- The inbox, order and profit figures in the boost scene are sample numbers and are labelled
+  "উদাহরণ · নমুনা সংখ্যা". The budget is a total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট".
