@@ -14,26 +14,31 @@ Usage:
 Everything is 1080x1920, 30 fps, H.264 at 8 Mbps (YouTube's recommended upload bitrate for 1080p30),
 no audio; the voice is mixed by mix_100taka_tts.py.
 
-What the viewer sees (twelfth pass, eleventh review):
+What the viewer sees (thirteenth pass, twelfth review):
 
 * Three colours on dark navy throughout: lime for what matters, cyan for the second voice, white
-  for text. No other accent colour is used.
-* Hook: the 100-taka card turns to face the viewer, settles, and its number grows into the
-  headline "১০০ টাকা?" - the card and the headline are never on screen as two copies.
-* Spend: the boost button is crossed out and the card drops into a pocket that opens and closes.
-* Screen: the prompt is typed (product, price, shop and address stay on screen), it is sent, and
-  the three posts arrive one by one, each in its own layout: post 1 with the product photo, post 2
-  around its price, post 3 around the shop's address.
-* Boost: first the three posts go out one by one and their results rise as bars from the baseline,
-  then post 1 is picked (lime frame and check mark; the other two stay readable), then the chart
-  leaves and the sample calculation takes its place, each amount deducted in turn.
-* Ask: the whole question and the comment button appear together and stay to the end.
+  for text. No other accent colour is used, and a border is drawn only where it carries meaning.
+* Hook: the first line enters with a slight glitch (0.3 s) and is plain after that. The 100-taka
+  card turns to face the viewer, settles, and then becomes the headline: its outline widens around
+  "১০০ টাকা?" while its number grows into the headline's "১০০".
+* Spend: the boost button is crossed out, the wallet opens, the note goes in, the wallet closes.
+* Screen: the prompt is typed in a compact card and sent; it stays on screen with the product, the
+  price, the shop and the address. A row under it lists what every post contains and counts the
+  posts made so far; that row is the video's own note, not a line of the prompt. The chat panel
+  then grows by one post at a time, and the three posts each have their own layout: post 1 with
+  the product photo, post 2 around its price, post 3 around the shop's address.
+* Boost: first the three posts go out one by one and their results rise as bars, then post 1 is
+  picked (a thin lime frame, a check mark and a soft glow), then the chart leaves and a four-line
+  sample calculation takes its place, one line at a time.
+* Ask: the whole question and the comment button appear together; the button pops when the question
+  is spoken and keeps moving until the end.
 
-The text is one family in two weights (type_bn.py). The prompt and the three posts are the user's
-own AI-chat text (assets/screen/chat_prompt.png is the screenshot), re-typeset so that it can be
-read on a phone; the square brackets around the product, the price and the shop are left out, as
-before. Post 2 has one sentence that is not in the AI's answer ("অর্ডার করতে ইনবক্স করুন।"); the
-reviewer asked for it and the user approved it on 2026-12-07.
+The text is one family in two weights (type_bn.py): Anek Bangla Bold for display, SemiBold for
+running text. The prompt and the three posts are the user's own AI-chat text
+(assets/screen/chat_prompt.png is the screenshot), re-typeset so that it can be read on a phone;
+the square brackets around the product, the price and the shop are left out, as before. Post 2 has
+one sentence that is not in the AI's answer ("অর্ডার করতে ইনবক্স করুন।"); the reviewer asked for it
+and the user approved it on 2026-12-07.
 
 The product photo in post 1 is assets/screen/product_real.jpg when that file exists (the shop's own
 photo, used as it is). Otherwise the AI-generated example photo product_example.jpg is used, and it
@@ -53,20 +58,19 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from timeline import DURATION, SCENES, VOICE_START  # noqa: E402
-from render_short import BG, CYAN, LIME, MUTED, PANEL, PANEL2, WHITE, pop, smooth  # noqa: E402
+from timeline import SCENES, VOICE_START  # noqa: E402
+from render_short import BG, CYAN, LIME, MUTED, PANEL, WHITE, pop, smooth  # noqa: E402
 from type_bn import (baseline_in_mask, draw_text, draw_text_left, ease_out, ink_box, ink_text, measure,  # noqa: E402
-                     paste_centered, pill_sprite, shaped_mask, sprite_baseline, text_fit, text_sprite)
+                     pill_sprite, shaped_mask, sprite_baseline, text_fit, text_sprite)
 
 ROOT = Path(__file__).resolve().parent
 W, H, FPS = 1080, 1920, 30
 SOFT = (214, 224, 234)                 # white at medium brightness, for text that is not the point
 EDGE = (46, 77, 91)                    # hairlines and quiet outlines
-DIM_LIME = tuple(round(LIME[i] * 0.80 + BG[i] * 0.20) for i in range(3))   # the other bars: calmer, still clear
 CAPTION_SIZE, CAPTION_CY = 46, 1385    # the voice line sits under the scene, inside the safe area
-CAPTION_CY_SCREEN = 1420               # the chat card is taller, so its caption sits a little lower
+CAPTION_CY_SCREEN = 1440               # the chat panel is taller, so its caption sits a little lower
 # YouTube Shorts covers the top ~10% and the bottom ~20% of the frame with its own interface, so
-# everything that matters stays between y = 190 and y = 1470.
+# everything that matters stays between y = 190 and y = 1500.
 
 CAP_SPEND = "আমি হলে এখনই খরচ করতাম না।"
 CAP_SCREEN = "AI দিয়ে দোকানের জন্য তিনটি পোস্ট\nবিনা খরচে তৈরি করতাম।"
@@ -84,7 +88,7 @@ START = _starts()
 VOICE_T = {name: round(VOICE_START[i] - START[name], 3) for i, name in enumerate(("hook", "spend", "screen", "boost", "ask"))}
 # (start time in the scene, text): the second half of the sentence starts when the voice reaches the comma
 CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে এবং\nপ্রাথমিক হিসাবেও লাভের সুযোগ থাকে,"),
-             (VOICE_T["boost"] + 3.70, "১০০ টাকা শুধু সেটিতেই\nবুস্ট করতাম।"))
+             (VOICE_T["boost"] + 3.70, "১০০ টাকা শুধু সেই পোস্টেই\nBoost করতাম।"))
 
 _TOP = np.array((9, 20, 35), dtype=float)
 _BOTTOM = np.array((5, 11, 22), dtype=float)
@@ -107,6 +111,10 @@ _GLOW = _glow_layer()
 
 def clamp01(x):
     return max(0.0, min(1.0, x))
+
+
+def lerp(a, b, k):
+    return a + (b - a) * k
 
 
 def ease_io(x):
@@ -146,6 +154,21 @@ def rotated(sprite, deg):
     if abs(deg) < 0.05:
         return sprite
     return sprite.rotate(deg, resample=Image.BICUBIC, expand=True)
+
+
+def glitched(sprite, t, t0=0.0, dur=0.30):
+    """The text as it enters: for `dur` seconds its four horizontal bands are shifted sideways by a
+    few pixels (a slight glitch), then it is the plain text."""
+    if t >= t0 + dur:
+        return sprite
+    e = clamp01((t - t0) / dur)
+    amp = 10 * (1 - e) ** 1.5
+    signs = ((1.0, -0.8, 0.5, -0.6), (-0.9, 0.7, -0.5, 0.8))[int((t - t0) * 15) % 2]
+    cuts = (0, round(sprite.height * 0.26), round(sprite.height * 0.52), round(sprite.height * 0.78), sprite.height)
+    out = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
+    for i in range(4):
+        comp(out, sprite.crop((0, cuts[i], sprite.width, cuts[i + 1])), round(signs[i] * amp), cuts[i])
+    return out
 
 
 def faded(sprite, alpha):
@@ -207,14 +230,24 @@ def wrap_text(text, size, weight, max_width):
     return lines
 
 
-def mix(c1, c2, k):
-    """A colour between c1 and c2 (k = 0 .. 1)."""
-    return tuple(round(c1[i] + (c2[i] - c1[i]) * k) for i in range(3))
-
-
 def bn(n):
     """A number in Bengali digits."""
     return str(n).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+
+
+def dashed(d, p0, p1, fill, width=3, dash=14, gap=10):
+    """A dashed straight line (Pillow has no dash pattern)."""
+    x0, y0 = p0
+    x1, y1 = p1
+    length = math.hypot(x1 - x0, y1 - y0)
+    if length < 1:
+        return
+    ux, uy = (x1 - x0) / length, (y1 - y0) / length
+    pos = 0.0
+    while pos < length:
+        end = min(pos + dash, length)
+        d.line((x0 + ux * pos, y0 + uy * pos, x0 + ux * end, y0 + uy * end), fill=fill, width=width)
+        pos += dash + gap
 
 
 # ----------------------------------------------------------------------------- the 100-taka card
@@ -267,9 +300,9 @@ def mark_cx(ink_right, sprite, pad, mask, gap):
 
 
 MARK_GAP = 16            # space between the ink of a word and its "?" (the review asked for a tight "টাকা?")
-L1_Y, BIG_Y, Q_Y, CHIPS_Y = 600, 860, 1130, 1400
+L1_Y, BIG_Y, Q_Y, CHIPS_Y = 600, 860, 1130, 1392
 BIG_SIZE, MARK_SIZE = 216, 204
-HOOK_L1 = text_sprite("ডিজিটাল মার্কেটিংয়ে", 104, CYAN, "bold")[0]
+HOOK_L1, _ = text_sprite("ডিজিটাল মার্কেটিংয়ে", 104, CYAN, "bold")
 HOOK_BIG, _BIG_PAD = text_sprite("১০০ টাকা", BIG_SIZE, LIME, "bold")
 HOOK_MARK, _HOOK_MARK_PAD = text_sprite("?", MARK_SIZE, LIME, "bold")
 _big_mask = shaped_mask("১০০ টাকা", BIG_SIZE, "bold")
@@ -280,7 +313,6 @@ _split = _b0 + _w100 + int(_after[0]) // 2                     # a column in the
 HOOK_BIG_TAKA = HOOK_BIG.crop((_split + _BIG_PAD, 0, HOOK_BIG.width, HOOK_BIG.height))
 BIG_TOTAL = (_b1 - _b0) + MARK_GAP + measure("?", MARK_SIZE, "bold")[0]   # centred by what is drawn
 BIG_X0 = (W - BIG_TOTAL) / 2                                  # left edge of the ink of "১০০ টাকা"
-BIG_CX = BIG_X0 - _b0 + _big_mask.width / 2
 BIG_TAKA_CX = BIG_X0 - _b0 + _split + HOOK_BIG_TAKA.width / 2
 BIG_MARK_CX = mark_cx(BIG_X0 + (_b1 - _b0), HOOK_MARK, _HOOK_MARK_PAD, shaped_mask("?", MARK_SIZE, "bold"), MARK_GAP)
 BIG_BASELINE = sprite_baseline("১০০ টাকা", BIG_SIZE, _BIG_PAD)            # row of the baseline inside HOOK_BIG
@@ -291,6 +323,9 @@ _cols100 = np.where(np.asarray(_big_mask)[:, _b0:_b0 + _w100].max(axis=0) > 0)[0
 _rows = np.where(np.asarray(_big_mask)[:, _b0:_b0 + _w100].max(axis=1) > 0)[0]
 X100 = BIG_X0 + (int(_cols100[0]) + int(_cols100[-1]) + 1) / 2
 Y100 = BIG_Y - HOOK_BIG.height / 2 + (int(_rows[0]) + int(_rows[-1]) + 1) / 2 - _btop + _BIG_PAD
+BIG_INK_H = HOOK_BIG.height - 2 * _BIG_PAD
+# The outline of the card widens into this frame around the whole headline, then fades away.
+HEAD_RECT = (BIG_X0 - 24, BIG_Y - BIG_INK_H / 2 - 26, BIG_X0 + BIG_TOTAL + 24, BIG_Y + BIG_INK_H / 2 + 26)
 
 Q_SIZE, Q_CX, Q_GAP = 132, 510, 32
 Q_WORDS = ("তুমি", "কী", "করবে")
@@ -325,54 +360,62 @@ HOOK_CHIP_X = [_chip_x + sum(c.width + _chip_gap for c in HOOK_CHIPS[:i]) + HOOK
 # The voice (line 1, 2.86 s) says "ডিজিটাল মার্কেটিংয়ে" 0.03-1.2 s, "১০০ টাকা?" 1.3-2.0 s and
 # "তুমি কী করবে?" 2.14-2.89 s.
 SPIN_T = 0.60                       # the card has turned to face the viewer by now
-CARD_NUM = 178                      # the number on the card at rest (the card is 2.4x the base drawing)
-MERGE_T, MERGE_DUR = 1.25, 0.45     # ... and from here its number grows into the headline
+CARD_NUM = 150                      # the number on the card at rest (the card is 2.03x the base drawing)
+MERGE_T, MERGE_DUR = 0.95, 0.70     # ... and from here its outline and number become the headline
 Q_T = (1.85, 1.95, 2.05, 2.15)      # তুমি, কী, করবে, ?
 CHIP_T = (2.10, 2.20, 2.30)
 
 
 def hook_card(t):
-    """(cx, cy, number size, tilt, flip, frame alpha) of the 100-taka card."""
+    """(cx, cy, number size, tilt, flip, merge) of the 100-taka card."""
     u = clamp01(t / SPIN_T)
     e = 1 - (1 - u) ** 3
     flip = math.cos(math.radians(52) * (1 - e))          # the card turns to face the viewer ...
-    tilt = -17 + 12 * e                                   # ... and settles at -5 degrees
-    num = CARD_NUM * (0.90 + 0.10 * e)
-    cx, cy = W / 2, BIG_Y + 26 * (1 - e)
-    if t > SPIN_T:
-        w = t - SPIN_T
-        tilt += 1.6 * math.sin(math.tau * w / 2.4)
-        cy += 7 * math.sin(math.tau * w / 2.0)
-    k = ease_io((t - MERGE_T) / MERGE_DUR)               # the number grows into the headline's "১০০"
-    if k > 0:
-        num = CARD_NUM + (BIG_SIZE - CARD_NUM) * k
-        cx += (X100 - cx) * k
-        cy += (Y100 - cy) * k
-        tilt *= 1 - k
-    return cx, cy, int(round(num)), tilt, flip, 1 - smooth((k - 0.10) / 0.55)
+    rest = 1 - smooth((t - SPIN_T) / (MERGE_T - SPIN_T))  # ... settles, and stops floating before it merges
+    tilt = (-17 + 12 * e) * rest
+    cy = BIG_Y + 26 * (1 - e) + 7 * math.sin(math.tau * (t - SPIN_T) / 1.6) * rest
+    k = ease_io((t - MERGE_T) / MERGE_DUR)               # the card becomes the headline
+    num = CARD_NUM + (BIG_SIZE - CARD_NUM) * k
+    cx = W / 2 + (X100 - W / 2) * k
+    cy = cy + (Y100 - cy) * k
+    return cx, cy, int(round(num)), tilt, flip, k
 
 
 def scene_hook(t):
     """“ডিজিটাল মার্কেটিংয়ে ১০০ টাকা? তুমি কী করবে?” - the card turns in, settles, and becomes the
     headline; then the question and the three options."""
     img = background(t, "dots")
-    put(img, scaled(HOOK_L1, 1 + bump(t, 0.12, amp=0.05)), W / 2, L1_Y)
+    put(img, glitched(HOOK_L1, t), W / 2, L1_Y, 0.35 + 0.65 * clamp01(t / 0.08))   # a slight glitch, then plain
 
-    cx, cy, num, tilt, flip, fa = hook_card(t)
-    if fa > 0.004:
-        frame = rotated(faded(note_frame(num / NOTE_BASE), fa), tilt)
-        if flip < 0.999:
+    cx, cy, num, tilt, flip, k = hook_card(t)
+    s = num / NOTE_BASE
+    if k <= 0:
+        frame, number = rotated(note_frame(s), tilt), rotated(note_number(num), tilt)
+        if flip < 0.999:                                  # the card is still turning
             frame = frame.resize((max(1, round(frame.width * abs(flip))), frame.height), Image.LANCZOS)
-        put(img, frame, cx, cy)
-    if flip > 0.05:
-        number = rotated(note_number(num), tilt)
-        if flip < 0.999:
             number = number.resize((max(1, round(number.width * flip)), number.height), Image.LANCZOS)
+        put(img, frame, cx, cy)
         put(img, number, cx, cy)
-    k = smooth((t - MERGE_T - 0.20) / 0.30)              # "টাকা?" joins the number that has just arrived
-    if k > 0:
-        put(img, HOOK_BIG_TAKA, BIG_TAKA_CX + 46 * (1 - k), BIG_Y, k)
-        put(img, rotated(HOOK_MARK, 3 * math.sin(math.tau * t / 1.3)), BIG_MARK_CX + 46 * (1 - k), BIG_MARK_CY, k)
+    else:
+        fa = 1 - smooth((k - 0.72) / 0.28)                # the outline fades once the headline is whole
+        if fa > 0:
+            w, h = 300 * s, 150 * s
+            box = (lerp(W / 2 - w / 2 + 2, HEAD_RECT[0], k), lerp(BIG_Y - h / 2 + 2, HEAD_RECT[1], k),
+                   lerp(W / 2 + w / 2 - 3, HEAD_RECT[2], k), lerp(BIG_Y + h / 2 - 3, HEAD_RECT[3], k))
+            layer, d = new_layer()
+            radius = lerp(22 * s, 34, k)
+            d.rounded_rectangle(box, radius=radius, fill=(22, 44, 58, int(255 * (1 - k) * fa)),
+                                outline=LIME + (int(255 * fa),), width=round(lerp(max(3, 6 * s), 6, k)))
+            inset = lerp(16 * s, 30, k)
+            d.rounded_rectangle((box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset),
+                                radius=max(4, radius - inset * 0.6),
+                                outline=LIME + (int(64 * (1 - k) * fa),), width=max(1, round(2 * s * (1 - k) + 1)))
+            img.alpha_composite(layer)
+        put(img, note_number(num), cx, cy)
+        a = smooth((k - 0.35) / 0.45)                     # "টাকা?" joins the number that has just arrived
+        if a > 0:
+            put(img, HOOK_BIG_TAKA, BIG_TAKA_CX - 36 * (1 - a), BIG_Y, a)
+            put(img, rotated(HOOK_MARK, 2 * math.sin(math.tau * t / 1.3)), BIG_MARK_CX - 36 * (1 - a), BIG_MARK_CY, a)
 
     for i, sprite in enumerate(_q_sprites):              # the question, word by word
         a = clamp01((t - Q_T[i]) / 0.12)
@@ -380,7 +423,7 @@ def scene_hook(t):
             put(img, scaled(sprite, 0.7 + 0.3 * pop(clamp01((t - Q_T[i]) / 0.26))), Q_WORD_CX[i], Q_Y + _q_h / 2, a)
     a = clamp01((t - Q_T[3]) / 0.12)
     if a > 0:
-        put(img, scaled(rotated(Q_MARK, 4 * math.sin(math.tau * t / 1.1 + 1.0)), 0.7 + 0.3 * pop(clamp01((t - Q_T[3]) / 0.26))),
+        put(img, scaled(rotated(Q_MARK, 3 * math.sin(math.tau * t / 1.1 + 1.0)), 0.7 + 0.3 * pop(clamp01((t - Q_T[3]) / 0.26))),
             Q_MARK_CX, Q_MARK_CY, a)
     for i, chip in enumerate(HOOK_CHIPS):
         k = pop(clamp01((t - CHIP_T[i]) / 0.26))
@@ -391,17 +434,19 @@ def scene_hook(t):
 
 # ----------------------------------------------------------------------------- spend (3.1-5.4 s)
 BTN_Y = 360
-NOTE_SIZE = 128                                   # the card: 1.73x the base drawing (519 x 259)
-NOTE_Y0, NOTE_Y1 = 610, 1035                     # ... from above the pocket to inside it
-PK_X, PK_W = 170, 740
-PK_TOP, PK_BOT = 900, 1320                       # the front panel of the pocket
-HINGE_Y = PK_TOP - 50                            # the flap is attached here
-FLAP_H = 150
+NOTE_SIZE = 120                                   # the card: 1.62x the base drawing (486 x 243)
+NOTE_Y0, NOTE_Y1 = 620, 1085                     # ... from above the wallet to inside it
+WAL_X0, WAL_X1, WAL_TOP, WAL_BOT = 262, 818, 930, 1260
+WAL_CX = (WAL_X0 + WAL_X1) / 2
+HINGE_Y = 912                                    # the flap is attached here
+FLAP_DROP = 150                                  # how far the flap reaches below the hinge when closed
 SP_CROSS_T, SP_CROSS_DUR = 0.30, 0.32            # the voice: "আমি হলে" 0.0-0.6 s, "এখনই খরচ করতাম না" 0.6-2.1 s
-SP_OPEN_T, SP_OPEN_DUR = 0.55, 0.30              # the pocket opens ...
-SP_DROP_T, SP_DROP_END = 0.80, 1.50              # ... the card goes in ...
-SP_CLOSE_T, SP_CLOSE_DUR = 1.50, 0.30            # ... and the pocket closes
-SP_SAVED_T = 1.74
+SP_OPEN_T, SP_OPEN_DUR = 0.55, 0.30              # the wallet opens ...
+SP_DROP_T, SP_DROP_END = 0.80, 1.45              # ... the note goes in ...
+SP_CLOSE_T, SP_CLOSE_DUR = 1.45, 0.30            # ... and the wallet closes
+SP_SAVED_T = 1.70
+WALLET_FILL, WALLET_EDGE = (27, 52, 78), (92, 124, 148)
+FLAP_FILL, FLAP_INSIDE = (38, 70, 100), (20, 40, 60)
 
 
 def make_boost(label="বুস্ট", size=66, fill=LIME, fg=BG):
@@ -415,29 +460,27 @@ def make_boost(label="বুস্ট", size=66, fill=LIME, fg=BG):
     return s
 
 
-def make_pocket():
-    """A pocket: the back is its inside, the front panel hides whatever is put in, and the flap
-    closes over the opening."""
-    back = Image.new("RGBA", (PK_W, PK_BOT - HINGE_Y), (0, 0, 0, 0))
-    ImageDraw.Draw(back).rounded_rectangle((0, 0, PK_W - 1, PK_BOT - HINGE_Y - 1), radius=52,
-                                           fill=(9, 19, 32, 255), outline=EDGE + (255,), width=3)
-    front = Image.new("RGBA", (PK_W, PK_BOT - PK_TOP), (0, 0, 0, 0))
-    d = ImageDraw.Draw(front)
-    d.rounded_rectangle((0, 0, PK_W - 1, PK_BOT - PK_TOP - 1), radius=52, fill=PANEL2 + (255,),
-                        outline=(64, 96, 118, 255), width=4)
-    for x in range(48, PK_W - 60, 30):                  # the stitch line under the opening
-        d.line((x, 46, x + 16, 46), fill=(120, 150, 170, 255), width=3)
-    flap = Image.new("RGBA", (PK_W, FLAP_H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(flap)
-    d.rounded_rectangle((0, 0, PK_W - 1, FLAP_H - 1), radius=40, fill=(27, 54, 80, 255),
-                        outline=(64, 96, 118, 255), width=4)
-    d.ellipse((PK_W / 2 - 14, FLAP_H - 54, PK_W / 2 + 14, FLAP_H - 26), fill=LIME + (255,))   # the snap
-    return back, front, flap
+def make_wallet():
+    """A wallet seen from the front: the dark inside behind the opening, and the body with its
+    stitching. The flap is drawn separately, because it opens and closes."""
+    back = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(back).rounded_rectangle((WAL_X0 + 18, HINGE_Y + 4, WAL_X1 - 18, WAL_TOP + 60), radius=26,
+                                           fill=(10, 20, 34, 255), outline=(60, 86, 108, 255), width=3)
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    d.rounded_rectangle((WAL_X0, WAL_TOP, WAL_X1, WAL_BOT), radius=38, fill=WALLET_FILL + (255,),
+                        outline=WALLET_EDGE + (255,), width=4)
+    stitch = (140, 166, 186, 255)
+    x0, x1, y1 = WAL_X0 + 18, WAL_X1 - 18, WAL_BOT - 18
+    dashed(d, (x0, WAL_TOP + 86), (x0, y1 - 22), stitch)
+    dashed(d, (x0 + 22, y1), (x1 - 22, y1), stitch)
+    dashed(d, (x1, y1 - 22), (x1, WAL_TOP + 86), stitch)
+    return back, body
 
 
 BOOST = scaled(make_boost(), 1.3)
 BOOST_OFF = scaled(make_boost(fill=(58, 70, 86), fg=(150, 160, 175)), 1.3)
-POCKET_BACK, POCKET_FRONT, POCKET_FLAP = make_pocket()
+WALLET_BACK, WALLET_BODY = make_wallet()
 
 
 def flap_angle(t):
@@ -450,25 +493,38 @@ def flap_angle(t):
 
 
 def draw_flap(img, c):
-    """The flap at cos(angle) = c: drawn downwards when c > 0, upwards when c < 0."""
-    h = round(FLAP_H * abs(c))
-    if h < 4:
+    """The flap at cos(angle) = c: over the front when c > 0, standing up behind when c < 0."""
+    if abs(c) < 0.03:
         return
-    sprite = POCKET_FLAP if c > 0 else POCKET_FLAP.transpose(Image.FLIP_TOP_BOTTOM)
-    img.alpha_composite(sprite.resize((PK_W, h), Image.LANCZOS), (PK_X, HINGE_Y if c > 0 else HINGE_Y - h))
+    x0, x1, r = WAL_X0 - 12, WAL_X1 + 12, 30
+    pts = []
+    for a in range(180, 271, 15):                       # the rounded top corners
+        pts.append((x0 + r + r * math.cos(math.radians(a)), HINGE_Y + r + r * math.sin(math.radians(a))))
+    for a in range(270, 361, 15):
+        pts.append((x1 - r + r * math.cos(math.radians(a)), HINGE_Y + r + r * math.sin(math.radians(a))))
+    for u in np.linspace(0, 1, 25):                     # the curved lower edge, with the snap at its lowest point
+        pts.append((x1 + (x0 - x1) * u, HINGE_Y + 62 + (FLAP_DROP - 62) * math.sin(math.pi * u)))
+    pts = [(x, HINGE_Y + (y - HINGE_Y) * c) for x, y in pts]
+    layer, d = new_layer()
+    d.polygon(pts, fill=(FLAP_FILL if c > 0 else FLAP_INSIDE) + (255,))
+    d.line(pts + [pts[0]], fill=WALLET_EDGE + (255,), width=4, joint="curve")
+    sx, sy, ry = WAL_CX, HINGE_Y + (FLAP_DROP - 40) * c, 17 * abs(c)
+    d.ellipse((sx - 17, sy - ry, sx + 17, sy + ry), fill=LIME + (255,))            # the snap
+    d.ellipse((sx - 6, sy - 6 * abs(c), sx + 6, sy + 6 * abs(c)), fill=BG + (255,))
+    img.alpha_composite(layer)
 
 
 def scene_spend(t):
-    """“আমি হলে এখনই খরচ করতাম না।” - the boost button is crossed out, the card goes into the pocket."""
+    """“আমি হলে এখনই খরচ করতাম না।” - the boost button is crossed out, the note goes into the wallet."""
     img = background(t, "plain")
     c = math.cos(math.radians(flap_angle(t)))
-    img.alpha_composite(POCKET_BACK, (PK_X, HINGE_Y))
+    img.alpha_composite(WALLET_BACK)
     if c < 0:
         draw_flap(img, c)
     p = ease_io((t - SP_DROP_T) / (SP_DROP_END - SP_DROP_T))
-    bob = 7 * math.sin(math.tau * t / 0.9) * (1 - p)          # the card floats until it drops
-    draw_note(img, W / 2, NOTE_Y0 + (NOTE_Y1 - NOTE_Y0) * p + bob, NOTE_SIZE, tilt=-5 * (1 - p))
-    img.alpha_composite(POCKET_FRONT, (PK_X, PK_TOP))
+    bob = 7 * math.sin(math.tau * t / 0.9) * (1 - p)          # the note floats until it drops
+    draw_note(img, WAL_CX, NOTE_Y0 + (NOTE_Y1 - NOTE_Y0) * p + bob, NOTE_SIZE, tilt=-6 * (1 - p))
+    img.alpha_composite(WALLET_BODY)
     if c > 0:
         draw_flap(img, c)
 
@@ -486,12 +542,12 @@ def scene_spend(t):
     if t > SP_SAVED_T:                                         # ... and it is saved
         s = min(pop((t - SP_SAVED_T) / 0.3), 1.12)
         fx, fd = new_layer()
-        cx, cy, r = 430, 1165, 34 * s
+        cx, cy, r = WAL_CX - 96, 1168, 30 * s
         fd.ellipse((cx - r, cy - r, cx + r, cy + r), fill=LIME + (255,))
-        fd.line([(cx - 15 * s, cy + 1 * s), (cx - 4 * s, cy + 13 * s), (cx + 17 * s, cy - 12 * s)],
-                fill=BG + (255,), width=max(3, int(8 * s)), joint="curve")
+        fd.line([(cx - 13 * s, cy + 1 * s), (cx - 4 * s, cy + 11 * s), (cx + 15 * s, cy - 10 * s)],
+                fill=BG + (255,), width=max(3, int(7 * s)), joint="curve")
         img.alpha_composite(fx)
-        draw_text(img, "সঞ্চয়", 600, 1165 - 36, 72, LIME, 400, "bold")
+        draw_text(img, "সঞ্চয়", WAL_CX + 40, 1168 - 34, 64, LIME, 400, "bold")
     return img
 
 
@@ -499,17 +555,14 @@ def scene_spend(t):
 SCREEN_DIR = ROOT.parent / "assets" / "screen"
 PRODUCT_REAL = SCREEN_DIR / "product_real.jpg"            # the shop's own product photo, when it is added
 PRODUCT_EXAMPLE = SCREEN_DIR / "product_example.jpg"      # AI-generated example photo (labelled on screen)
-CARD_X, CARD_W, CARD_Y = 60, 960, 214
-INNER_X, INNER_W = 24, 912                                # the posts and the prompt, inside the chat card
+PANEL_X, PANEL_W, PANEL_TOP = 60, 960, 190
+INNER_X, INNER_W = 24, 912                                # the posts and the prompt, inside the chat panel
 CHAT_BG = (33, 33, 33)
-COMPOSER_BG = (27, 27, 27)
-POST_BG = (21, 21, 23)
-POST_EDGE = (72, 72, 78)
+POST_BG = (24, 24, 27)
 # The prompt as the user typed it; the square brackets around the product, the price and the shop are
-# left out, as in the last cuts. The two instruction lines that follow in the screenshot
-# ("প্রতিটি পোস্ট ২-৩ লাইনের হবে। ...") are not shown.
+# left out, as in the last cuts. The instruction line that follows in the screenshot
+# ("প্রতিটি পোস্ট ২-৩ লাইনের হবে। ...") is not shown.
 PROMPT_KEY = "আমার দোকানের জন্য তিনটি ফেসবুক পোস্ট লিখে দাও।"
-PROMPT_INFO = ("পণ্য: handbag, দাম: 100 টাকা,", "দোকান: Rohan bag house,", "ঠিকানা: Muktagacha Mymensingh")
 # The same words in the prompt bubble: two lines, cut into the facts the posts are built from.
 # (text, the post that uses it or None, a space after it)
 BUBBLE_SEGMENTS = (
@@ -517,49 +570,61 @@ BUBBLE_SEGMENTS = (
      ("দোকান: Rohan bag house", 0, False), (",", None, False)),
     (("ঠিকানা: Muktagacha Mymensingh", 2, False),),
 )
+BUBBLE_ROWS = tuple("".join(text + (" " if space else "") for text, _, space in row).rstrip(", ")
+                    for row in BUBBLE_SEGMENTS)
+BUBBLE_Y = 18
 
 
 def _bubble_row_width(row, size):
     return sum(measure(text, size, "semibold")[0] + (round(size * 0.26) if space else 3) for text, _, space in row) - 3
 
 
-BUBBLE_Y = 20
-BUBBLE_KEY_SIZE = text_fit(PROMPT_KEY, INNER_W - 56, 44, "bold")
-BUBBLE_INFO_SIZE = 38
-while BUBBLE_INFO_SIZE > 28 and max(_bubble_row_width(r, BUBBLE_INFO_SIZE) for r in BUBBLE_SEGMENTS) > INNER_W - 56:
+BUBBLE_KEY_SIZE = text_fit(PROMPT_KEY, INNER_W - 56, 38, "bold")
+BUBBLE_INFO_SIZE = 36
+while BUBBLE_INFO_SIZE > 26 and max(_bubble_row_width(r, BUBBLE_INFO_SIZE) for r in BUBBLE_SEGMENTS) > INNER_W - 56:
     BUBBLE_INFO_SIZE -= 1
-BUBBLE_LINE = 1.62                                       # line height of the fact lines, in em
-BUBBLE_H = round(22 + baseline_in_mask(BUBBLE_KEY_SIZE) + 22 + 2 * BUBBLE_LINE * BUBBLE_INFO_SIZE + 26)
-COMP_Y, COMP_H = 290, 500                                # the composer box, before the prompt is sent
-COMP_LINES = [(PROMPT_KEY, text_fit(PROMPT_KEY, INNER_W - 68, 46, "bold"), WHITE, "bold", 0.10, 0.60)] + [
-    (line, text_fit(line, INNER_W - 68, 40, "semibold"), (236, 236, 236), "semibold", t0, t1)
-    for line, t0, t1 in zip(PROMPT_INFO, (0.62, 0.86, 1.04), (0.84, 1.02, 1.22))]
-SEND_T, MORPH_DUR = 1.30, 0.30                           # the prompt is sent ...
-POST_T = (1.72, 2.32, 2.92)                              # ... and the three posts arrive one by one
-STATUS_Y = BUBBLE_Y + BUBBLE_H + 16
-PHOTO_W, PHOTO_IMG_H, PHOTO_LABEL_H = 340, 239, 52       # the product photo of post 1 ...
-PHOTO_H = PHOTO_IMG_H + PHOTO_LABEL_H                    # ... and the strip that labels the example
-POST1_H, POST2_H, POST3_H = PHOTO_H + 32, 200, 204
-POST_Y = (STATUS_Y + 62, STATUS_Y + 62 + POST1_H + 14, STATUS_Y + 62 + POST1_H + 14 + POST2_H + 14)
-CARD_H = POST_Y[2] + POST3_H + 20
+BUBBLE_LINE = 1.55                                       # line height of the fact lines, in em
+BUBBLE_H = round(20 + baseline_in_mask(BUBBLE_KEY_SIZE) + 16 + 2 * BUBBLE_LINE * BUBBLE_INFO_SIZE + 20)
+COMP_EXTRA = 112                                         # room for the send button under the typed prompt
+COMP_H = BUBBLE_H + COMP_EXTRA
+COMP_CY, COMP_SCALE = 790, 1.12                             # the composer card, while the prompt is typed
+TYPE_LINES = [(PROMPT_KEY, BUBBLE_KEY_SIZE, WHITE, "bold", 0.10, 0.60),
+              (BUBBLE_ROWS[0], BUBBLE_INFO_SIZE, (236, 236, 236), "semibold", 0.62, 0.95),
+              (BUBBLE_ROWS[1], BUBBLE_INFO_SIZE, (236, 236, 236), "semibold", 0.97, 1.22)]
+SEND_T, MORPH_DUR = 1.30, 0.34                           # the prompt is sent ...
+POST_T = (1.74, 2.34, 2.94)                              # ... and the three posts arrive one by one
+ROW_H = 44
+REQ_Y = BUBBLE_Y + BUBBLE_H + 12
+POST_GAP = 12
+# What to look for in every post. This is the video's own note, not a line of the prompt: the
+# screenshot's prompt does not contain it, and nothing is added to the user's words.
+ROW_LABEL = "প্রতিটি পোস্টে:"
+ROW_ITEMS = ("পণ্যের নাম", "দাম", "দোকানের নাম", "ঠিকানা")
+PHOTO_W, PHOTO_IMG_H = 340, 239                          # the product photo of post 1 ...
+PHOTO_LABEL_H = 60                                       # ... and the strip under it that labels the example
+POST1_BODY_H = 249                                       # the photo and the text above that strip
 PHOTO_LABEL = "উদাহরণ ছবি · আসল পণ্য নয়"               # the note on the example photo
 # The three posts are the AI's own answers to that prompt, as they are in the user's screenshots
 # (Screenshot 2026-12-06 081736.png and 081746.png). The one exception is the call to action in
 # post 2: "অর্ডার করতে ইনবক্স করুন।" is not in the AI's answer; the reviewer asked for it and the
-# user approved it on 2026-12-07. (tag, headline, price line, shop with its address)
+# user approved it on 2026-12-07. (headline, price line, shop with its address)
 POSTS = (
-    ("পোস্ট ১", "সুন্দর Handbag খুঁজছেন?", "আপনার পছন্দের Handbag মাত্র ১০০ টাকা!",
+    ("সুন্দর Handbag খুঁজছেন?", "আপনার পছন্দের Handbag মাত্র ১০০ টাকা!",
      "Rohan Bag House, মুক্তাগাছা, ময়মনসিংহ।"),
-    ("পোস্ট ২", "আপনার প্রতিদিনের সঙ্গী হোক সুন্দর একটি Handbag!", "দাম মাত্র ১০০ টাকা। অর্ডার করতে ইনবক্স করুন।",
+    ("আপনার প্রতিদিনের সঙ্গী হোক সুন্দর একটি Handbag!", "দাম মাত্র ১০০ টাকা। অর্ডার করতে ইনবক্স করুন।",
      "Rohan Bag House, মুক্তাগাছা, ময়মনসিংহ।"),
-    ("পোস্ট ৩", "পছন্দের Handbag নিতে চলে আসুন আমাদের দোকানে!", "মূল্য: মাত্র ১০০ টাকা।",
+    ("পছন্দের Handbag নিতে চলে আসুন আমাদের দোকানে!", "মূল্য: মাত্র ১০০ টাকা।",
      "Rohan Bag House, মুক্তাগাছা, ময়মনসিংহ।"),
 )
 SCREEN_CHIP = pill_sprite("AI চ্যাট: উদাহরণ", 34, CYAN, (14, 30, 46, 245), EDGE)
 
 
-def tag_sprite(text):
-    return pill_sprite(text, 28, CYAN, (10, 12, 16, 240), CYAN, pad_x=18, pad_y=6)
+def badge_sprite(n):
+    """The post's number: a lime disc with the Bengali digit."""
+    s = Image.new("RGBA", (44, 44), (0, 0, 0, 0))
+    ImageDraw.Draw(s).ellipse((0, 0, 43, 43), fill=LIME + (255,))
+    draw_text(s, bn(n), 22, 9, 26, BG, 40, "bold")
+    return s
 
 
 def make_send_button():
@@ -588,9 +653,9 @@ def make_bubble():
     s = Image.new("RGBA", (INNER_W, BUBBLE_H), (0, 0, 0, 0))
     ImageDraw.Draw(s).rounded_rectangle((0, 0, INNER_W - 1, BUBBLE_H - 1), radius=24, fill=(18, 18, 18, 255),
                                         outline=LIME + (255,), width=3)
-    base = 22 + baseline_in_mask(BUBBLE_KEY_SIZE)
+    base = 20 + baseline_in_mask(BUBBLE_KEY_SIZE)
     draw_run(s, PROMPT_KEY, 28, base, BUBBLE_KEY_SIZE, WHITE, "bold")
-    base += 22 + BUBBLE_LINE * BUBBLE_INFO_SIZE
+    base += 16 + BUBBLE_LINE * BUBBLE_INFO_SIZE
     facts = []
     for row in BUBBLE_SEGMENTS:
         x = 28
@@ -605,45 +670,56 @@ def make_bubble():
 
 
 def make_post1(product, real):
-    """Post 1: the product photo on the left, the AI's words on the right."""
-    tag, head, price, addr = POSTS[0]
+    """Post 1: the product photo on the left, the AI's words on the right, and - when the photo is
+    the example - a strip under them that says so."""
+    head, price, addr = POSTS[0]
     s = Image.new("RGBA", (INNER_W, POST1_H), (0, 0, 0, 0))
-    ImageDraw.Draw(s).rounded_rectangle((0, 0, INNER_W - 1, POST1_H - 1), radius=24, fill=POST_BG + (255,),
-                                        outline=POST_EDGE + (255,), width=2)
-    s.alpha_composite(post_photo(product, real), (16, 16))
-    x0 = 16 + PHOTO_W + 24
-    col = INNER_W - x0 - 24
-    s.alpha_composite(tag_sprite(tag), (x0, 18))
-    y = 80
-    y += draw_text_left(s, head, x0, y, 50, WHITE, col, "bold")[1] + 16
+    ImageDraw.Draw(s).rounded_rectangle((0, 0, INNER_W - 1, POST1_H - 1), radius=24, fill=POST_BG + (255,))
+    s.alpha_composite(post_photo(product, real), (16, 16 + (POST1_BODY_H - PHOTO_IMG_H) // 2))
+    x0 = 16 + PHOTO_W + 22
+    col = INNER_W - x0 - 18
+    s.alpha_composite(badge_sprite(1), (x0, 16))
+    y = 72
+    y += draw_text_left(s, head, x0, y, 46, WHITE, col, "bold")[1] + 14
     for line in wrap_text(price, 40, "bold", col):
-        y += draw_text_left(s, line, x0, y, 40, LIME, col, "bold")[1] + 8
-    draw_text_left(s, addr, x0, y + 6, 32, SOFT, col, "semibold")
+        y += draw_text_left(s, line, x0, y, 40, LIME, col, "bold")[1] + 6
+    draw_text_left(s, addr, x0, y + 8, 32, SOFT, col, "semibold")
+    if not real:
+        top = 16 + POST1_BODY_H + 12
+        ImageDraw.Draw(s).rounded_rectangle((16, top, INNER_W - 17, top + PHOTO_LABEL_H - 1), radius=16,
+                                            fill=(12, 30, 44, 255))
+        s.alpha_composite(make_info_icon(44), (34, top + (PHOTO_LABEL_H - 44) // 2))
+        draw_text_left(s, PHOTO_LABEL, 34 + 44 + 16, top + (PHOTO_LABEL_H - 39) // 2, 36, WHITE, INNER_W - 150, "semibold")
     return s
 
 
 def make_post2():
-    """Post 2: the headline and the call to action on the left, its price as a badge on the right."""
-    tag, head, price, _addr = POSTS[1]
+    """Post 2: the headline, the call to action and the shop's address on the left; its price as a
+    large panel on the right."""
+    head, price, addr = POSTS[1]
     badge_text, cta_text = price.split("। ", 1)             # "দাম মাত্র ১০০ টাকা।" + "অর্ডার করতে ইনবক্স করুন।"
     badge_text += "।"
     s = Image.new("RGBA", (INNER_W, POST2_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
-    d.rounded_rectangle((0, 0, INNER_W - 1, POST2_H - 1), radius=24, fill=POST_BG + (255,),
-                        outline=POST_EDGE + (255,), width=2)
-    bw, bh = 250, POST2_H - 36
-    bx, by = INNER_W - 18 - bw, 18
-    d.rounded_rectangle((bx, by, bx + bw - 1, by + bh - 1), radius=26, fill=LIME + (255,))
-    draw_text(s, "দাম মাত্র", bx + bw / 2, by + 24, 30, BG, bw - 30, "bold")
-    draw_text(s, badge_text.split(" ", 2)[2], bx + bw / 2, by + 78, 50, BG, bw - 26, "bold")
-    x0, col = 30, bx - 30 - 24
-    y = 18
-    for line in wrap_text(head, 40, "bold", col):
-        y += draw_text_left(s, line, x0, y, 40, WHITE, col, "bold")[1] + 6
-    cta = pill_sprite(cta_text, 32, BG, CYAN + (255,), None, pad_x=24, pad_y=9)
-    tag_s = tag_sprite(tag)
-    s.alpha_composite(tag_s, (x0, POST2_H - 16 - cta.height + (cta.height - tag_s.height) // 2))
-    s.alpha_composite(cta, (x0 + tag_s.width + 16, POST2_H - 16 - cta.height))
+    d.rounded_rectangle((0, 0, INNER_W - 1, POST2_H - 1), radius=24, fill=POST_BG + (255,))
+    pw = 270
+    px, py, ph = INNER_W - 18 - pw, 16, POST2_H - 32
+    d.rounded_rectangle((px, py, px + pw - 1, py + ph - 1), radius=26, fill=LIME + (255,))
+    draw_text(s, "দাম মাত্র", px + pw / 2, py + 44, 30, BG, pw - 30, "bold")
+    draw_text(s, badge_text.split(" ", 2)[2], px + pw / 2, py + 98, 56, BG, pw - 24, "bold")
+    x0, col = 18, px - 22 - 18
+    y = 16
+    for line in wrap_text(head, 38, "bold", col):
+        y += draw_text_left(s, line, x0, y, 38, WHITE, col, "bold")[1] + 6
+    y += 8
+    badge = badge_sprite(2)
+    cta = pill_sprite(cta_text, 30, BG, CYAN + (255,), None, pad_x=24, pad_y=10)
+    s.alpha_composite(badge, (x0, y + (cta.height - badge.height) // 2))
+    s.alpha_composite(cta, (x0 + badge.width + 14, y))
+    y += cta.height + 10
+    pin = make_pin(30)
+    s.alpha_composite(pin, (x0, y + (34 - pin.height) // 2 + 2))
+    draw_text_left(s, addr, x0 + pin.width + 10, y, 30, SOFT, col - pin.width - 10, "semibold")
     return s
 
 
@@ -660,20 +736,24 @@ def make_pin(size=44):
 
 
 def make_post3():
-    """Post 3: the invitation, its price as a tag, and the shop's address in a location row."""
-    tag, head, price, addr = POSTS[2]
+    """Post 3: the invitation with its call to action, the price as a tag, and the shop's address in
+    a location bar."""
+    head, price, addr = POSTS[2]
+    first, cta = " ".join(head.split(" ", 3)[:3]), " ".join(head.split(" ", 3)[3:])   # "পছন্দের Handbag নিতে" + "চলে আসুন ..."
     s = Image.new("RGBA", (INNER_W, POST3_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
-    d.rounded_rectangle((0, 0, INNER_W - 1, POST3_H - 1), radius=24, fill=POST_BG + (255,),
-                        outline=POST_EDGE + (255,), width=2)
-    s.alpha_composite(tag_sprite(tag), (30, 14))
-    price_tag = pill_sprite(price, 32, LIME, (10, 12, 16, 240), LIME, pad_x=22, pad_y=8)
-    s.alpha_composite(price_tag, (INNER_W - 30 - price_tag.width, 14))
-    draw_text_left(s, head, 30, 74, 38, WHITE, INNER_W - 60, "bold")
-    d.rounded_rectangle((30, 130, INNER_W - 31, 192), radius=18, fill=(12, 30, 44, 255), outline=CYAN + (255,), width=2)
-    pin = make_pin(46)
-    s.alpha_composite(pin, (48, 130 + (62 - pin.height) // 2))
-    draw_text_left(s, addr, 48 + pin.width + 16, 130 + 12, 34, WHITE, INNER_W - 150, "semibold")
+    d.rounded_rectangle((0, 0, INNER_W - 1, POST3_H - 1), radius=24, fill=POST_BG + (255,))
+    badge = badge_sprite(3)
+    s.alpha_composite(badge, (18, 14))
+    price_tag = pill_sprite(price, 30, LIME, (10, 12, 16, 240), LIME, pad_x=22, pad_y=8)
+    s.alpha_composite(price_tag, (INNER_W - 18 - price_tag.width, 14 + (badge.height - price_tag.height) // 2))
+    y = 68
+    y += draw_text_left(s, first, 18, y, 38, WHITE, INNER_W - 36, "bold")[1] + 4
+    y += draw_text_left(s, cta, 18, y, 38, LIME, INNER_W - 36, "bold")[1] + 10
+    d.rounded_rectangle((18, y, INNER_W - 19, y + 54), radius=18, fill=(12, 30, 44, 255), outline=CYAN + (255,), width=2)
+    pin = make_pin(40)
+    s.alpha_composite(pin, (34, y + (54 - pin.height) // 2))
+    draw_text_left(s, addr, 34 + pin.width + 14, y + 7, 32, WHITE, INNER_W - 150, "semibold")
     return s
 
 
@@ -692,124 +772,137 @@ def load_product():
 
 
 def post_photo(product, real):
-    """The photo of post 1. The example photo carries a strip that says it is an example."""
+    """The photo of post 1, cropped to its frame (the strip that labels the example is drawn by
+    make_post1, so that it can be larger than the photo)."""
     if product is None:
-        s = Image.new("RGBA", (PHOTO_W, PHOTO_H), (58, 58, 62, 255))
-        draw_text(s, "পণ্যের ছবি এখানে বসবে", PHOTO_W / 2, PHOTO_H / 2 - 20, 30, SOFT, PHOTO_W - 20, "semibold")
+        s = Image.new("RGBA", (PHOTO_W, PHOTO_IMG_H), (58, 58, 62, 255))
+        draw_text(s, "পণ্যের ছবি এখানে বসবে", PHOTO_W / 2, PHOTO_IMG_H / 2 - 20, 30, SOFT, PHOTO_W - 20, "semibold")
         return rounded_image(s, 14)
     if real:                                        # the shop's own photo: fill the frame, keep its proportions
-        return rounded_image(ImageOps.fit(product, (PHOTO_W, PHOTO_H), Image.LANCZOS).convert("RGBA"), 16)
+        return rounded_image(ImageOps.fit(product, (PHOTO_W, PHOTO_IMG_H), Image.LANCZOS).convert("RGBA"), 16)
     w, h = product.size                             # the example photo: the bag, cropped to the frame
     box = (round(0.2631 * w), round(0.2669 * h), round(0.7228 * w), round(0.8464 * h))   # 633 x 445 of 1376 x 768
-    photo = Image.new("RGBA", (PHOTO_W, PHOTO_H), (0, 0, 0, 255))
-    photo.paste(product.crop(box).resize((PHOTO_W, PHOTO_IMG_H), Image.LANCZOS).convert("RGBA"), (0, 0))
-    strip = Image.new("RGBA", (PHOTO_W, PHOTO_LABEL_H), (0, 0, 0, 215))
-    draw_text(strip, PHOTO_LABEL, PHOTO_W / 2, 9, text_fit(PHOTO_LABEL, PHOTO_W - 24, 28, "semibold"), WHITE, PHOTO_W - 24, "semibold")
-    photo.alpha_composite(strip, (0, PHOTO_IMG_H))
-    return rounded_image(photo, 16)
+    return rounded_image(product.crop(box).resize((PHOTO_W, PHOTO_IMG_H), Image.LANCZOS).convert("RGBA"), 16)
 
 
 SEND_BTN = make_send_button()
 BUBBLE, BUBBLE_FACTS = make_bubble()
+POST1_H, POST2_H, POST3_H = 16 + POST1_BODY_H + 12 + PHOTO_LABEL_H + 14, 238, 240
+POST_HS = (POST1_H, POST2_H, POST3_H)
+POST_Y = (REQ_Y + ROW_H + 10, REQ_Y + ROW_H + 10 + POST1_H + POST_GAP, REQ_Y + ROW_H + 10 + POST1_H + POST_GAP + POST2_H + POST_GAP)
+PANEL_H0 = POST_Y[0]                               # the panel with the prompt and the note, before the posts
+PANEL_H = POST_Y[2] + POST3_H + 14                 # ... and with all three posts
 _POST_SPRITES = {}
 
 
-def draw_composer_text(layer, t):
-    """The prompt as it is typed into the composer box."""
-    x, y = 34, 40
+def draw_typed(layer, t):
+    """The prompt as it is typed, in the bubble's own layout (so nothing jumps when it is sent)."""
     d = ImageDraw.Draw(layer)
-    for i, (line, size, color, weight, t0, t1) in enumerate(COMP_LINES):
-        n = int(round(len(line) * clamp01((t - t0) / (t1 - t0))))
+    base = 20 + baseline_in_mask(BUBBLE_KEY_SIZE)
+    for i, (text, size, color, weight, t0, t1) in enumerate(TYPE_LINES):
+        n = int(round(len(text) * clamp01((t - t0) / (t1 - t0))))
+        x = 28
         if n:
-            w, h = draw_text_left(layer, line[:n], x, y, size, color, INNER_W - 68, weight)
-        else:
-            w, h = 0, int(size * 1.15)
+            x = draw_run(layer, text[:n], x, base, size, color, weight)
         typing = t0 <= t < t1                                  # the caret: solid while typing, blinking while it waits
-        waiting = t < t0 and (i == 0 or t >= COMP_LINES[i - 1][5])
+        waiting = t < t0 and (i == 0 or t >= TYPE_LINES[i - 1][5])
         if (typing or waiting) and (typing or int(t * 8) % 2 == 0):
-            d.rectangle((x + w + 6, y + 2, x + w + 10, y + h - 2), fill=LIME + (255,))
-        y += h + (34 if i == 0 else 22)
+            d.rectangle((x + 5, base - size * 0.78, x + 9, base + size * 0.14), fill=LIME + (255,))
+        base += 16 + BUBBLE_LINE * BUBBLE_INFO_SIZE if i == 0 else BUBBLE_LINE * BUBBLE_INFO_SIZE
 
 
-def status_text(n, t):
-    if n == 0:
-        return "পোস্ট লিখছে" + "." * (1 + int(t * 5) % 3)
-    if n < 3:
-        return f"পোস্ট {bn(n)}/৩ তৈরি হয়েছে"
-    return "৩টি পোস্ট তৈরি হয়েছে"
+def draw_requirement_row(panel, t, arrived):
+    """“প্রতিটি পোস্টে:” and the four things to look for, with the number of posts made so far; the
+    ring fills with a check mark when all three posts are there."""
+    d = ImageDraw.Draw(panel, "RGBA")
+    cx, cy, r = INNER_X + ROW_H / 2, REQ_Y + ROW_H / 2, ROW_H / 2 - 2
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=LIME + (255,), width=3)
+    if arrived == len(POST_T):
+        k = min(pop(clamp01((t - POST_T[-1] - 0.25) / 0.3)), 1.1)
+        if k > 0.05:
+            d.ellipse((cx - r * k, cy - r * k, cx + r * k, cy + r * k), fill=LIME + (255,))
+            d.line([(cx - 10 * k, cy + 1 * k), (cx - 3 * k, cy + 8 * k), (cx + 11 * k, cy - 7 * k)],
+                   fill=BG + (255,), width=max(3, round(5 * k)), joint="curve")
+    size = text_fit(" ".join((ROW_LABEL,) + ROW_ITEMS), INNER_W - ROW_H - 110, 30, "semibold")
+    base = REQ_Y + ROW_H / 2 + size * 0.36
+    x = draw_run(panel, ROW_LABEL, INNER_X + ROW_H + 14, base, size, SOFT, "semibold") + round(size * 0.45)
+    for i, item in enumerate(ROW_ITEMS):
+        x = draw_run(panel, item, x, base, size, WHITE, "semibold")
+        if i < len(ROW_ITEMS) - 1:
+            x = draw_run(panel, "·", x + round(size * 0.30), base, size, MUTED, "bold") + round(size * 0.30)
+    draw_text(panel, f"{bn(arrived)}/৩", INNER_X + INNER_W - 34, REQ_Y + 9, 27, LIME if arrived else MUTED, 80, "bold")
 
 
 def scene_screen(t, shots):
-    """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the prompt is typed and sent; it
-    stays on screen with the product, the price and the address, and the AI's three posts arrive
-    one by one, each in its own layout."""
+    """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the prompt is typed in a compact card
+    and sent; it stays on screen with the product, the price, the shop and the address. The chat
+    panel then grows by one post at a time, and each post has its own layout."""
     product, real = shots
     img = background(t, "plain")
-    card = Image.new("RGBA", (CARD_W, CARD_H), CHAT_BG + (255,))
-    cd = ImageDraw.Draw(card, "RGBA")
-
-    km = ease_io((t - SEND_T) / MORPH_DUR)                 # the composer becomes the prompt bubble
-    ry = COMP_Y + (BUBBLE_Y - COMP_Y) * km
-    rh = COMP_H + (BUBBLE_H - COMP_H) * km
-    btn_x, btn_y = INNER_X + INNER_W - 76, ry + rh - 76
-    if km < 1:
-        cd.rounded_rectangle((INNER_X, ry, INNER_X + INNER_W - 1, ry + rh - 1), radius=26,
-                             fill=COMPOSER_BG + (255,), outline=LIME + (255,), width=3)
-        layer = Image.new("RGBA", (INNER_W, COMP_H), (0, 0, 0, 0))
-        draw_composer_text(layer, t)
-        comp(card, faded(layer.crop((0, 0, INNER_W, round(rh))), 1 - km), INNER_X, ry)
-        comp(card, faded(SEND_BTN, 1 - km), btn_x - SEND_BTN.width // 2, btn_y - SEND_BTN.height // 2)
-        if 0.55 < t < SEND_T:                             # the AI is already working on it
-            for i in range(3):
-                a = 0.35 + 0.65 * abs(math.sin(math.pi * (t * 2.2 - i * 0.22)))
-                cd.ellipse((CARD_W / 2 + i * 44 - 11, ry + rh + 90 - 11, CARD_W / 2 + i * 44 + 11, ry + rh + 90 + 11),
-                           fill=SOFT + (int(255 * a),))
-    if km > 0:
-        comp(card, faded(BUBBLE, km), INNER_X, BUBBLE_Y)
-
+    km = ease_io((t - SEND_T) / MORPH_DUR)                 # the composer card becomes the prompt bubble
+    grow = [ease_out((t - tp) / 0.34) for tp in POST_T]
     arrived = sum(1 for tp in POST_T if t >= tp)
-    for x0, x1, yb, post in BUBBLE_FACTS:                 # the fact a post was built from
-        a = smooth((t - POST_T[post] - 0.15) / 0.3)
-        if a > 0:
-            cd.line((INNER_X + x0, BUBBLE_Y + yb + 9, INNER_X + x0 + (x1 - x0) * a, BUBBLE_Y + yb + 9),
-                    fill=CYAN + (255,), width=5)
 
-    sa = smooth((t - SEND_T - MORPH_DUR) / 0.25)
-    if sa > 0:                                             # the AI's status line
-        cd.ellipse((INNER_X, STATUS_Y, INNER_X + 50, STATUS_Y + 50), outline=LIME + (int(255 * sa),), width=3)
-        draw_text(card, "AI", INNER_X + 25, STATUS_Y + 13, 21, LIME, 44, "bold")
-        draw_text_left(card, status_text(arrived, t), INNER_X + 66, STATUS_Y + 9, 30, SOFT, 600, "semibold")
+    pa = smooth((t - SEND_T - 0.10) / 0.25)
+    if pa > 0:                                             # the panel is only as tall as what is in it
+        h = round(PANEL_H0 + sum((ph + POST_GAP) * g for ph, g in zip(POST_HS, grow)))
+        panel = Image.new("RGBA", (PANEL_W, h), CHAT_BG + (255,))
+        pd = ImageDraw.Draw(panel, "RGBA")
+        if km >= 1:
+            panel.alpha_composite(BUBBLE, (INNER_X, BUBBLE_Y))
+        draw_requirement_row(panel, t, arrived)
+        for x0, x1, yb, post in BUBBLE_FACTS:              # the fact a post was built from
+            a = smooth((t - POST_T[post] - 0.15) / 0.3)
+            if a > 0:
+                pd.line((INNER_X + x0, BUBBLE_Y + yb + 8, INNER_X + x0 + (x1 - x0) * a, BUBBLE_Y + yb + 8),
+                        fill=CYAN + (255,), width=5)
+        if id(shots) not in _POST_SPRITES:
+            _POST_SPRITES[id(shots)] = (make_post1(product, real), make_post2(), make_post3())
+        posts = _POST_SPRITES[id(shots)]
+        for i, p in enumerate(grow):                       # the three posts arrive one by one
+            if p <= 0:
+                continue
+            py = POST_Y[i] + 36 * (1 - p)
+            comp(panel, faded(posts[i], p), INNER_X, py)
+            hot = 1 - smooth((t - POST_T[i] - 0.45) / 0.4)  # the newest post is outlined for a moment
+            if hot > 0:
+                pd.rounded_rectangle((INNER_X - 3, py - 3, INNER_X + INNER_W + 2, py + posts[i].height + 2), radius=27,
+                                     outline=CYAN + (int(255 * hot * p),), width=4)
+        mask = Image.new("L", (PANEL_W, h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, PANEL_W - 1, h - 1), radius=34, fill=255)
+        panel.putalpha(ImageChops.multiply(panel.getchannel("A"), mask))
+        img.alpha_composite(faded(panel, pa), (PANEL_X, PANEL_TOP))
+        ImageDraw.Draw(img).rounded_rectangle((PANEL_X, PANEL_TOP, PANEL_X + PANEL_W - 1, PANEL_TOP + h - 1), radius=34,
+                                              outline=CYAN + (int(150 * pa),), width=2)
+        img.alpha_composite(SCREEN_CHIP, (PANEL_X + PANEL_W - SCREEN_CHIP.width - 36, PANEL_TOP - SCREEN_CHIP.height // 2))
 
-    if id(shots) not in _POST_SPRITES:
-        _POST_SPRITES[id(shots)] = (make_post1(product, real), make_post2(), make_post3())
-    posts = _POST_SPRITES[id(shots)]
-    for i, tp in enumerate(POST_T):                        # the three posts arrive one by one
-        p = ease_out((t - tp) / 0.34)
-        if p <= 0:
-            continue
-        py = POST_Y[i] + 36 * (1 - p)
-        comp(card, faded(posts[i], p), INNER_X, py)
-        hot = 1 - smooth((t - tp - 0.45) / 0.4)            # the newest post is outlined for a moment
-        if hot > 0:
-            cd.rounded_rectangle((INNER_X - 4, py - 4, INNER_X + INNER_W + 3, py + posts[i].height + 3), radius=28,
-                                 outline=CYAN + (int(255 * hot * p),), width=5)
-
-    mask = Image.new("L", (CARD_W, CARD_H), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, CARD_W - 1, CARD_H - 1), radius=34, fill=255)
-    card.putalpha(ImageChops.multiply(card.getchannel("A"), mask))
-    img.alpha_composite(card, (CARD_X, CARD_Y))
-
-    tr = (t - SEND_T) / 0.4                                # tap on the send button
-    if 0 < tr < 1:
-        fx, fd = new_layer()
-        cx, cy = CARD_X + btn_x, CARD_Y + btn_y
-        r = 46 + 70 * tr
-        fd.ellipse((cx - r, cy - r, cx + r, cy + r), outline=WHITE + (int(235 * (1 - tr)),), width=8)
-        img.alpha_composite(fx)
-
-    ImageDraw.Draw(img).rounded_rectangle((CARD_X, CARD_Y, CARD_X + CARD_W - 1, CARD_Y + CARD_H - 1), radius=34,
-                                          outline=CYAN + (255,), width=4)
-    img.alpha_composite(SCREEN_CHIP, (CARD_X + CARD_W - SCREEN_CHIP.width - 36, CARD_Y - SCREEN_CHIP.height // 2))
+    if km < 1:
+        rh = round(COMP_H + (BUBBLE_H - COMP_H) * km)
+        card = Image.new("RGBA", (INNER_W, rh), (0, 0, 0, 0))
+        ImageDraw.Draw(card).rounded_rectangle((0, 0, INNER_W - 1, rh - 1), radius=24, fill=(18, 18, 18, 255),
+                                               outline=LIME + (255,), width=3)
+        if t < SEND_T:
+            draw_typed(card, t)
+        else:
+            card.alpha_composite(BUBBLE, (0, 0))
+        btn_x, btn_y = INNER_W - 70, rh - 62
+        comp(card, faded(SEND_BTN, 1 - smooth(km / 0.45)), btn_x - SEND_BTN.width // 2, btn_y - SEND_BTN.height // 2)
+        # While it is being typed the card is larger, so the prompt is easier to read; when it is
+        # sent it moves up into the chat panel and becomes the prompt bubble.
+        cs = lerp(COMP_SCALE, 1.0, km)
+        cx = lerp(W / 2, PANEL_X + INNER_X + INNER_W / 2, km)
+        cy = lerp(COMP_CY, PANEL_TOP + BUBBLE_Y + BUBBLE_H / 2, km)
+        put(img, scaled(card, cs), cx, cy)
+        if pa <= 0:
+            img.alpha_composite(SCREEN_CHIP, (round(cx + (INNER_W / 2 - 36) * cs - SCREEN_CHIP.width),
+                                              round(cy - rh / 2 * cs - SCREEN_CHIP.height // 2)))
+        tr = (t - SEND_T) / 0.4                            # tap on the send button
+        if 0 < tr < 1:
+            fx, fd = new_layer()
+            bx, by = cx + (btn_x - INNER_W / 2) * cs, cy + (btn_y - rh / 2) * cs
+            r = 46 + 70 * tr
+            fd.ellipse((bx - r, by - r, bx + r, by + r), outline=WHITE + (int(235 * (1 - tr)),), width=8)
+            img.alpha_composite(fx)
     return img
 
 
@@ -840,9 +933,11 @@ GROW_DUR = 0.50
 # হিসাবেও লাভের সুযোগ থাকে" runs 1.42-3.60 s, "১০০ টাকা শুধু সেটিতেই বুস্ট করতাম" 3.80-5.84 s.
 SEL_T = VOICE_T["boost"] + 0.95        # step 2: post 1 is picked, it has the most orders
 CALC_T = VOICE_T["boost"] + 1.85       # step 3: the chart leaves, the sample calculation takes its place
-TERM_T = tuple(CALC_T + d for d in (0.30, 0.60, 0.90, 1.25))   # ... its four terms, one by one
+TERM_T = tuple(CALC_T + d for d in (0.30, 0.62, 0.94))          # ... its three amounts, one by one
 NOTE_T = VOICE_T["boost"] + 3.85       # the 100 taka is marked as the voice says "১০০ টাকা"
-FOOT_T = VOICE_T["boost"] + 4.40       # ... and what this example does not count
+REST_T = VOICE_T["boost"] + 4.45       # ... then what is left
+FOOT_T = VOICE_T["boost"] + 4.85       # ... and what this example does not count
+FOOT_MARK_T = VOICE_T["boost"] + 5.75  # the words "not yet deducted" are underlined
 STEP_LABELS = ("১ · পোস্ট প্রকাশ ও ফলাফল", "২ · সবচেয়ে বেশি অর্ডার", "৩ · ১০০ টাকা বুস্টের হিসাব")
 STEP_T = (0.0, SEL_T, CALC_T)          # only the current step is on screen
 STEP_Y = 230
@@ -855,53 +950,20 @@ EXAMPLE_TAG = pill_sprite("উদাহরণ · নমুনা সংখ্য
 # is the potential value of the orders, not sales.
 _ORDERS = RESP[0][1]
 _SALES, _COST, _AD = _ORDERS * 100, _ORDERS * 50, 100
-LEDGER_TERMS = ((bn(_SALES), (f"{bn(_ORDERS)}টি অর্ডার", f"× {bn(100)} টাকা"), SOFT),
-                (bn(_COST), (f"{bn(_ORDERS)}টি ব্যাগ", f"× {bn(50)} টাকা"), SOFT),
-                (bn(_AD), ("বিজ্ঞাপন বাজেট",), CYAN),
-                (bn(_SALES - _COST - _AD), ("অবশিষ্ট",), LIME))
-LEDGER_SIGNS = ("−", "−", "=")
+# (label, where the number comes from, the amount, colour)
+LEDGER_ROWS = (("অর্ডারের মূল্য", f"{bn(_ORDERS)}টি অর্ডার × {bn(100)} টাকা", f"৳{bn(_SALES)}", WHITE),
+               ("পণ্যের খরচ", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)} টাকা", f"−৳{bn(_COST)}", WHITE),
+               ("বিজ্ঞাপন বাজেট", f"{bn(100)} টাকা বুস্টে", f"−৳{bn(_AD)}", CYAN))
+LEDGER_REST = ("অবশিষ্ট", f"৳{bn(_SALES - _COST - _AD)}")
 LEDGER_TITLE = "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ"
-LEDGER_FOOT = ("অর্ডার বাতিল হতে পারে।", "প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ — তাই এটি লাভ নয়।")
+LEDGER_NOTE = "নমুনা হিসাব। অর্ডার বাতিল, প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ এখনো বাদ দেওয়া হয়নি।"
 CALC_X, CALC_Y, CALC_W, CALC_H = 70, 330, 940, 930
-CALC_CX = CALC_X + CALC_W / 2
-EQ_Y, LABEL_Y, BAR_Y, BAR_H, FOOT_Y = 650, 760, 872, 110, 1076
-BAR_W_TOTAL = 840
-SEG_W = (BAR_W_TOTAL * _COST // _SALES, BAR_W_TOTAL * _AD // _SALES, BAR_W_TOTAL - BAR_W_TOTAL * (_COST + _AD) // _SALES)
-BAR_X0 = CALC_CX - BAR_W_TOTAL / 2
-NUM_SIZE, SIGN_SIZE, TERM_GAP = 112, 72, 18
-
-
-
-def _layout_equation():
-    """The four terms and the three signs in one row; the size shrinks until the row fits."""
-    size = NUM_SIZE
-    while True:
-        nums = [measure(n, size, "bold")[0] for n, _, _ in LEDGER_TERMS]
-        sign = measure("−", SIGN_SIZE, "bold")[0]
-        total = sum(nums) + 3 * (sign + 2 * TERM_GAP)
-        if total <= BAR_W_TOTAL or size <= 60:
-            break
-        size -= 2
-    x = CALC_CX - total / 2
-    out = []
-    for i, w in enumerate(nums):
-        out.append(x + w / 2)
-        x += w
-        if i < 3:
-            out.append(x + TERM_GAP + sign / 2)
-            x += sign + 2 * TERM_GAP
-    return size, out
-
-
-EQ_SIZE, EQ_X = _layout_equation()
-TERM_SPRITES = [(text_sprite(num, EQ_SIZE, col, "bold", shadow=False)[0],
-                 [text_sprite(line, 32, col, "semibold", shadow=False)[0] for line in labels])
-                for num, labels, col in LEDGER_TERMS]
-SIGN_SPRITES = [text_sprite(s, SIGN_SIZE, MUTED, "bold", shadow=False)[0] for s in LEDGER_SIGNS]
-GROUP_LABELS = [text_sprite(f"পোস্ট {bn(i + 1)}", 46, WHITE, "bold", shadow=False)[0] for i in range(3)]
-GROUP_LABELS_SOFT = [text_sprite(f"পোস্ট {bn(i + 1)}", 46, SOFT, "bold", shadow=False)[0] for i in range(3)]
-FOOT_SIZE = text_fit(LEDGER_FOOT[1], 780, 32, "semibold")
-FOOT_SPRITES = [text_sprite(line, FOOT_SIZE, SOFT, "semibold", shadow=False)[0] for line in LEDGER_FOOT]
+ROW_X0, ROW_X1 = CALC_X + 56, CALC_X + CALC_W - 56
+LEDGER_Y = (548, 688, 828)                # the three amounts
+DIV_Y = 906                            # the line above what is left
+REST_Y = 984
+FOOT_Y, FOOT_STEP = 1096, 58           # the note under the calculation, in two lines
+AMOUNT_W = 400
 
 
 def make_selected_label():
@@ -967,6 +1029,20 @@ TITLE_SPRITE = text_sprite(LEDGER_TITLE, text_fit(LEDGER_TITLE, CALC_W - 112 - S
                            CYAN, "bold", shadow=False)[0]
 LEGEND = make_legend()
 INFO_ICON = make_info_icon()
+def _plain(text, size, color, weight="semibold"):
+    """(sprite, pad) of text without the dark glow, for text that sits on a panel."""
+    return text_sprite(text, size, color, weight, shadow=False)
+
+
+ROW_SPRITES = [(_plain(label, 40, WHITE), _plain(sub, 30, MUTED),
+                _plain(amount, text_fit(amount, AMOUNT_W, 80, "bold"), col, "bold"))
+               for label, sub, amount, col in LEDGER_ROWS]
+REST_LABEL = _plain(LEDGER_REST[0], 46, LIME, "bold")
+REST_AMOUNT = _plain(LEDGER_REST[1], text_fit(LEDGER_REST[1], AMOUNT_W, 92, "bold"), LIME, "bold")
+FOOT_SIZE = 36
+FOOT_LINES = wrap_text(LEDGER_NOTE, FOOT_SIZE, "semibold", 770)
+FOOT_SPRITES = [_plain(line, FOOT_SIZE, WHITE) for line in FOOT_LINES]
+GROUP_LABELS = [text_sprite(f"পোস্ট {bn(i + 1)}", 46, WHITE, "bold", shadow=False)[0] for i in range(3)]
 
 
 def chart_layer(t):
@@ -983,100 +1059,96 @@ def chart_layer(t):
             continue
         cx = GROUP_CX[i]
         inbox, orders = RESP[i]
-        picked = i == 0 and sel > 0
-        orders_col = LIME if i == 0 else mix(LIME, DIM_LIME, sel)       # the others calm down, they stay readable
-        num_col = mix(WHITE, LIME, sel) if i == 0 else WHITE
+        x_ord = cx + BAR_GAP / 2
+        h_ord = BAR_MAX_H * orders / 10 * grow
+        if i == 0 and sel > 0 and h_ord >= 2:             # a soft glow behind the result that is picked
+            glow = Image.new("RGBA", (BAR_W + 96, int(h_ord) + 96), (0, 0, 0, 0))
+            ImageDraw.Draw(glow).rounded_rectangle((48, 48, 48 + BAR_W - 1, 48 + int(h_ord) - 1), radius=18,
+                                                   fill=LIME + (int(120 * sel),))
+            comp(layer, glow.filter(ImageFilter.GaussianBlur(24)), x_ord - 48, BASE_Y - h_ord - 48)
         series = ((cx - BAR_GAP / 2 - BAR_W, inbox, CYAN, INBOX_ALPHA, 46, "semibold", CYAN),
-                  (cx + BAR_GAP / 2, orders, orders_col, 255, 72, "bold", num_col))
+                  (x_ord, orders, LIME, 255, 72, "bold", LIME if i == 0 else WHITE))
         for x, val, col, a, size, weight, num_col in series:
             h = BAR_MAX_H * val / 10 * grow
             if h >= 2:
                 d.rounded_rectangle((x, BASE_Y - h, x + BAR_W - 1, BASE_Y - 1), radius=min(12, h / 2), fill=col + (a,))
-            num = text_sprite(bn(val), size, num_col if val else SOFT, weight, shadow=False)[0]
-            put(layer, num, x + BAR_W / 2, BASE_Y - h - 8 - num.height / 2, clamp01(grow * 1.6))
+            num, pad = text_sprite(bn(val), size, num_col if val else SOFT, weight, shadow=False)
+            put(layer, num, x + BAR_W / 2, BASE_Y - h - 8 - (num.height / 2 - pad), clamp01(grow * 1.6))   # close to its bar
         ly = BASE_Y + 20 + GROUP_LABELS[i].height / 2
         if i == 0:                                         # "পোস্ট ১" becomes "✓ পোস্ট ১" in lime
             put(layer, GROUP_LABELS[0], cx, ly, 1 - sel)
             put(layer, SELECTED_LABEL, cx, BASE_Y + 20 + SELECTED_LABEL.height / 2, sel)
-        else:                                              # the other two stay, at medium brightness
-            put(layer, GROUP_LABELS[i], cx, ly, 1 - sel)
-            put(layer, GROUP_LABELS_SOFT[i], cx, ly, sel)
+        else:                                              # the other two stay as they are
+            put(layer, GROUP_LABELS[i], cx, ly)
     put(layer, LEGEND, PLOT_R - LEGEND.width / 2, 330, smooth((t - 0.3) / 0.3))
-    if sel > 0:                                          # the lime frame and the check mark
-        x0, x1 = GROUP_CX[0] - 158, GROUP_CX[0] + 158
-        y0, y1 = BASE_Y - BAR_MAX_H - 76, BASE_Y + 20 + GROUP_LABELS[0].height + 22
-        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * sel),), width=6)
-        r = 34 * min(pop((t - SEL_T - 0.15) / 0.3), 1.1)
+    if sel > 0:                                            # a thin lime frame and the check mark
+        x0, x1 = GROUP_CX[0] - 150, GROUP_CX[0] + 150
+        y0, y1 = BASE_Y - BAR_MAX_H - 96, BASE_Y + 20 + GROUP_LABELS[0].height + 18
+        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * sel),), width=3)
+        r = 28 * min(pop((t - SEL_T - 0.15) / 0.3), 1.1)
         if r > 2:
-            cx, cy = x1 - 6, y0 + 6
+            cx, cy = x1 - 4, y0 + 4
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=LIME + (255,))
-            d.line([(cx - 15 * r / 34, cy + 1 * r / 34), (cx - 4 * r / 34, cy + 12 * r / 34), (cx + 16 * r / 34, cy - 11 * r / 34)],
-                   fill=BG + (255,), width=max(3, int(8 * r / 34)), joint="curve")
+            d.line([(cx - 12 * r / 28, cy + 1 * r / 28), (cx - 3 * r / 28, cy + 10 * r / 28), (cx + 13 * r / 28, cy - 9 * r / 28)],
+                   fill=BG + (255,), width=max(3, int(7 * r / 28)), joint="curve")
     return layer
 
 
 def calc_layer(t):
-    """The sample calculation for the picked post: each amount is taken off in turn."""
+    """The sample calculation for the picked post: three amounts, then what is left, then the costs
+    that this example does not count."""
     layer, d = new_layer()
     d.rounded_rectangle((CALC_X, CALC_Y, CALC_X + CALC_W - 1, CALC_Y + CALC_H - 1), radius=34,
-                        fill=PANEL + (255,), outline=EDGE + (255,), width=3)
+                        fill=PANEL + (255,), outline=EDGE + (255,), width=2)
     put(layer, SELECTED_LABEL, CALC_X + 44 + SELECTED_LABEL.width / 2, CALC_Y + 76)   # the same post as in the chart
     put(layer, TITLE_SPRITE, CALC_X + 44 + SELECTED_LABEL.width + 24 + TITLE_SPRITE.width / 2, CALC_Y + 76)
-    for i, (num, label) in enumerate(TERM_SPRITES):
-        if t <= TERM_T[i]:
+    for i, ((label, lp), (sub, sp), (amount, ap)) in enumerate(ROW_SPRITES):
+        a = smooth((t - TERM_T[i]) / 0.28)
+        if a <= 0:
             continue
-        ta = smooth((t - TERM_T[i]) / 0.25)
-        cx = EQ_X[2 * i]
-        s = 1 + (0.12 * math.sin(math.pi * clamp01((t - TERM_T[i]) / 0.3)) if i == 3 else 0.0)
-        put(layer, scaled(num, s), cx, EQ_Y + 16 * (1 - ta), ta)
-        for k, line in enumerate(label):
-            put(layer, line, cx, LABEL_Y + 44 * k + 12 * (1 - ta), ta)
-        if i:                                           # the sign in front of this term
-            put(layer, SIGN_SPRITES[i - 1], EQ_X[2 * i - 1], EQ_Y + 16 * (1 - ta), ta)
-
-    g1 = smooth((t - TERM_T[1]) / 0.3)                  # 250 taken off ...
-    g2 = smooth((t - TERM_T[2]) / 0.3)                  # ... 100 taken off ...
-    g3 = smooth((t - TERM_T[3]) / 0.3)                  # ... 150 left
-    if t > TERM_T[0]:
-        ba = smooth((t - TERM_T[0]) / 0.25)
-        live = BAR_W_TOTAL - SEG_W[0] * g1 - SEG_W[1] * g2
-        # what was taken off: (x, width, grow, the part that stays visible from .. to, amount)
-        ghosts = ((BAR_X0, SEG_W[0], g1, BAR_X0 + live, BAR_X0 + SEG_W[0], _COST),
-                  (BAR_X0 + SEG_W[0], SEG_W[1], g2, BAR_X0 + SEG_W[0], BAR_X0 + SEG_W[0] + SEG_W[1], _AD))
-        for x, w, g, _v0, _v1, _amount in ghosts:
-            if g > 0:
-                gy = BAR_Y + 22 * g
-                d.rounded_rectangle((x + 3, gy + 3, x + w - 4, gy + BAR_H - 4), radius=18,
-                                    fill=(12, 24, 40, int(255 * g)), outline=EDGE + (int(255 * g),), width=2)
-        col = mix(WHITE, LIME, g3)
-        d.rounded_rectangle((BAR_X0, BAR_Y, BAR_X0 + live - 1, BAR_Y + BAR_H - 1), radius=18, fill=col + (int(255 * ba),))
-        left = _SALES if g1 < 0.5 else (_SALES - _COST if g2 < 0.5 else _SALES - _COST - _AD)   # what is left
-        lab = text_sprite(bn(left), 44, BG, "bold", shadow=False)[0]
-        put(layer, lab, BAR_X0 + live / 2, BAR_Y + BAR_H / 2, ba)
-        for _x, _w, g, v0, v1, amount in ghosts:           # the amounts that were taken off, beside what is left
-            if g > 0:
-                put(layer, text_sprite(f"−{bn(amount)}", 36, MUTED, "bold", shadow=False)[0],
-                    (v0 + v1) / 2, BAR_Y + 22 * g + BAR_H / 2, g)
-
-    na = smooth((t - NOTE_T) / 0.3)                     # the 100 taka: the whole ad budget
+        y = LEDGER_Y[i] + 18 * (1 - a)
+        put(layer, label, ROW_X0 - lp + label.width / 2, y - 20, a)                    # the left edges of the inks line up
+        put(layer, sub, ROW_X0 - sp + sub.width / 2, y + 32, a)
+        put(layer, amount, ROW_X1 + ap - amount.width / 2 + 30 * (1 - a), y, a)       # ... and so do the right edges
+    na = smooth((t - NOTE_T) / 0.3)                        # the 100 taka: the whole ad budget
     if na > 0:
-        x = EQ_X[4]
-        d.line((x - 96, EQ_Y + 74, x - 96 + 192 * na, EQ_Y + 74), fill=CYAN + (255,), width=6)
-        put(layer, scaled(note_sprite(38), 0.8 + 0.2 * pop(clamp01((t - NOTE_T) / 0.3))), x, EQ_Y - 132 - 30 * (1 - na), na)
-    fa = smooth((t - FOOT_T) / 0.3)                     # the costs that this example does not count
+        amount, ap = ROW_SPRITES[2][2]
+        ax = ROW_X1 + ap - amount.width / 2
+        d.line((ax - amount.width / 2 + ap + 20, LEDGER_Y[2] + 56, ax + amount.width / 2 - ap - 20, LEDGER_Y[2] + 56),
+               fill=CYAN + (int(255 * na),), width=6)
+        bob = 3 * math.sin(math.tau * (t - NOTE_T) / 1.5)
+        put(layer, scaled(note_sprite(40), 0.8 + 0.2 * pop(clamp01((t - NOTE_T) / 0.3))), ax - 250,
+            LEDGER_Y[2] - 24 * (1 - na) + bob, na)
+    a = smooth((t - REST_T) / 0.3)                         # what is left
+    if a > 0:
+        d.line((ROW_X0, DIV_Y, ROW_X1, DIV_Y), fill=EDGE + (int(255 * a),), width=3)
+        d.rounded_rectangle((ROW_X0 - 22, DIV_Y + 18, ROW_X1 + 22, DIV_Y + 140), radius=24,
+                            fill=(34, 50, 28, int(255 * a)), outline=LIME + (int(255 * a),), width=2)
+        s = 1 + 0.10 * math.sin(math.pi * clamp01((t - REST_T) / 0.34))
+        label, lp = REST_LABEL
+        amount, ap = REST_AMOUNT
+        put(layer, scaled(label, s), ROW_X0 - lp + label.width / 2, REST_Y, a)
+        put(layer, scaled(amount, s), ROW_X1 + ap - amount.width / 2, REST_Y, a)
+    fa = smooth((t - FOOT_T) / 0.3)                        # the costs that this example does not count
     if fa > 0:
         y = FOOT_Y + 10 * (1 - fa)
-        put(layer, INFO_ICON, CALC_X + 50 + INFO_ICON.width / 2, y + 38, fa)
-        for k, sprite in enumerate(FOOT_SPRITES):
-            put(layer, sprite, CALC_X + 50 + 64 + sprite.width / 2, y + 18 + k * 54 + sprite.height / 2, fa)
+        put(layer, INFO_ICON, ROW_X0 + 22, y + 30, fa)
+        for k, (sprite, pad) in enumerate(FOOT_SPRITES):
+            put(layer, sprite, ROW_X0 + 62 - pad + sprite.width / 2, y + k * FOOT_STEP + sprite.height / 2, fa)
+        ma = smooth((t - FOOT_MARK_T) / 0.55)              # "... not yet deducted" is underlined
+        if ma > 0:
+            sprite, pad = FOOT_SPRITES[-1]
+            x0 = ROW_X0 + 62
+            uy = y + (len(FOOT_SPRITES) - 1) * FOOT_STEP + 53
+            d.line((x0, uy, x0 + (sprite.width - 2 * pad) * ma, uy), fill=CYAN + (255,), width=5)
     return layer
 
 
 def scene_boost(t, shots):
-    """“যে পোস্টে বেশি অর্ডার আসে এবং প্রাথমিক হিসাবেও লাভের সুযোগ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
-    - step 1: the three posts with their results (sample numbers); step 2: the one with the most
-    orders is picked; step 3: the chart leaves and a sample calculation shows what is left before
-    the costs that are not counted, with the 100 taka as the ad budget."""
+    """“যে পোস্টে বেশি অর্ডার আসে এবং প্রাথমিক হিসাবেও লাভের সুযোগ থাকে, ১০০ টাকা শুধু সেই পোস্টেই বুস্ট করতাম।”
+    - step 1: the three posts go out one by one and their results rise as bars (sample numbers);
+    step 2: the one with the most orders is picked; step 3: the chart leaves and a sample
+    calculation shows what is left before the costs that are not counted."""
     img = background(t, "plain")
     cur = max(i for i in range(3) if t >= STEP_T[i])          # the chip names the current step
     a = smooth((t - STEP_T[cur]) / 0.22)
@@ -1101,15 +1173,15 @@ def scene_boost(t, shots):
 
 
 # ----------------------------------------------------------------------------- ask (17.0-22.4 s)
-ASK_L0 = text_sprite("ডিজিটাল মার্কেটিংয়ের জন্য", 66, SOFT, "semibold")[0]     # what the 100 taka is for
-ASK_SIZE = 100
+ASK_L0 = text_sprite("ডিজিটাল মার্কেটিংয়ের জন্য", 72, SOFT, "semibold")[0]     # what the 100 taka is for
+ASK_SIZE = 112
 _a, _ap = text_sprite("১০০ টাকা", ASK_SIZE, LIME, "bold")
 _b, _bp = text_sprite("পেলে তুমি", ASK_SIZE, WHITE, "bold")
 ASK_L1 = Image.new("RGBA", (_a.width + _b.width + 22, max(_a.height, _b.height)), (0, 0, 0, 0))
 ASK_L1.alpha_composite(_a, (0, (_b.height - _a.height) // 2))
 ASK_L1.alpha_composite(_b, (_a.width + 22, (_a.height - _b.height) // 2))
 ASK_Q, _ASK_Q_PAD = text_sprite("কী করতে", 210, LIME, "bold")
-ASK_QY = 995                         # centre line of the big question
+ASK_QY = 975                         # centre line of the big question
 ASK_MARK_SIZE = 220
 ASK_MARK, _ASK_MARK_PAD = text_sprite("?", ASK_MARK_SIZE, LIME, "bold")
 _ASK_BASELINE = sprite_baseline("কী করতে", 210, _ASK_Q_PAD)
@@ -1122,18 +1194,18 @@ _am0, _am1 = ink_box(_am_mask)[0], ink_box(_am_mask)[2]
 ASK_INK_W = (_aq1 - _aq0) + MARK_GAP + (_am1 - _am0)
 ASK_QX = W / 2 - ASK_INK_W / 2 - _aq0             # left edge of the mask of "কী করতে"
 ASK_MARK_CX = mark_cx(ASK_QX + _aq1, ASK_MARK, _ASK_MARK_PAD, _am_mask, MARK_GAP)
-ASK_L0_Y, ASK_L1_Y, ASK_CTA_Y = 630, 775, 1285
+ASK_L0_Y, ASK_L1_Y, ASK_CTA_Y = 565, 720, 1275
 # The voice (line 5, 4.38 s) says "ডিজিটাল মার্কেটিংয়ের জন্য" 0.08-1.57 s, "১০০ টাকা পেলে তুমি"
 # 1.72-2.84 s, "কী করতে?" 2.95-3.45 s and "কমেন্টে বলো" 3.92-4.46 s. The whole question and the
-# button arrive together; each part swells when it is spoken.
+# button arrive together; the button pops as the question is asked and again on "কমেন্টে বলো".
 ASK_PULSE = tuple(VOICE_T["ask"] + d for d in (0.08, 1.72, 2.95, 3.92))
 ASK_IN_T = (0.00, 0.06, 0.12)        # the three lines of the question ...
 ASK_CTA_T = 0.20                     # ... and the button, all within the first half second
 
 
-def make_cta():
-    """The one call to action: a lime pill with a comment bubble."""
-    mask, (left, top, right, bottom) = ink_text("কমেন্টে বলো", 64, "bold")
+def make_cta(lit=0):
+    """The one call to action: a lime pill with a comment bubble whose three dots take turns."""
+    mask, (left, top, right, bottom) = ink_text("কমেন্টে বলো", 74, "bold")
     h = bottom - top + 40
     icon_w = 76
     w = right - left + icon_w + 18 + 84
@@ -1144,18 +1216,19 @@ def make_cta():
     d.rounded_rectangle((x0, y0, x1, y1), radius=18, fill=BG + (255,))
     d.polygon(((x0 + 14, y1 - 3), (x0 + 38, y1 - 3), (x0 + 12, y1 + 16)), fill=BG + (255,))
     for k in (-1, 0, 1):
-        d.ellipse((x0 + icon_w / 2 + k * 17 - 5, (y0 + y1) / 2 - 5, x0 + icon_w / 2 + k * 17 + 5, (y0 + y1) / 2 + 5),
-                  fill=LIME + (255,))
+        r = 7 if k == lit - 1 else 5                              # one dot is lit at a time
+        cx, cy = x0 + icon_w / 2 + k * 17, (y0 + y1) / 2
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=LIME + (255,))
     s.paste(Image.new("RGBA", mask.size, BG + (255,)), (40 + icon_w + 18 - left, (h - (bottom - top)) // 2 - top), mask)
     return s
 
 
-ASK_CTA = make_cta()
+ASK_CTA = [make_cta(lit) for lit in range(4)]
 
 
 def scene_ask(t):
     """“ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা পেলে তুমি কী করতে? কমেন্টে বলো।” - the whole question and the
-    comment button appear together and stay to the end."""
+    comment button appear together and stay to the end; the button pops when the question is asked."""
     img = background(t, "glow")
     for i, (sprite, cx, cy) in enumerate(((ASK_L0, W / 2, ASK_L0_Y), (ASK_L1, W / 2, ASK_L1_Y),
                                           (ASK_Q, ASK_QX + _aq_mask.width / 2, ASK_QY))):
@@ -1166,10 +1239,17 @@ def scene_ask(t):
         put(img, rotated(ASK_MARK, 3 * math.sin(math.tau * t / 1.3)), ASK_MARK_CX, ASK_MARK_CY + 30 * (1 - a), a)
     k = clamp01((t - ASK_CTA_T) / 0.32)
     if k > 0:
-        pulse = 1 + bump(t, ASK_PULSE[3], dur=0.45, amp=0.08)
-        if t > ASK_PULSE[3] + 0.45:
-            pulse = 1 + 0.03 * math.sin(math.tau * (t - ASK_PULSE[3] - 0.45) / 0.9)
-        put(img, scaled(ASK_CTA, (0.7 + 0.3 * pop(k)) * pulse), W / 2, ASK_CTA_Y + 24 * (1 - smooth(k)), clamp01(k * 3))
+        pulse = 1 + bump(t, ASK_PULSE[2], dur=0.40, amp=0.12) + bump(t, ASK_PULSE[3], dur=0.45, amp=0.12)
+        pulse += 0.025 * math.sin(math.tau * t / 1.1)             # it keeps breathing
+        cta = ASK_CTA[1 + int(t * 3.2) % 3]                       # the dots in the bubble take turns
+        put(img, scaled(cta, (0.7 + 0.3 * pop(k)) * pulse), W / 2, ASK_CTA_Y + 24 * (1 - smooth(k)), clamp01(k * 3))
+        tr = (t - ASK_PULSE[3]) / 0.5                             # a tap on the button as the voice says "কমেন্টে বলো"
+        if 0 < tr < 1:
+            fx, fd = new_layer()
+            r = 60 + 150 * tr
+            fd.rounded_rectangle((W / 2 - 288 - r, ASK_CTA_Y - 55 - r * 0.42, W / 2 + 288 + r, ASK_CTA_Y + 55 + r * 0.42),
+                                 radius=55 + r * 0.42, outline=WHITE + (int(200 * (1 - tr)),), width=6)
+            img.alpha_composite(fx)
     return img
 
 

@@ -190,7 +190,7 @@ class FontFace:
             line_records.append((glyph_records, advance, min_x, max_x, min_y, max_y))
             widest = max(widest, int(math.ceil(max_x - min_x)))
             total_height += int(size * 1.32)
-        total_height += int(bottom * size)
+        total_height += int(bottom * size) + lift      # the rows above the first line count too
         # The glyphs are added together on one canvas (and clipped at 255), not pasted one over the
         # other. Pasting blends an anti-aliased edge with what is already there, so where two glyphs
         # meet - the Bengali headline stroke runs across every letter - the shared pixel came out
@@ -204,7 +204,11 @@ class FontFace:
             for glyph, gx, gy in glyph_records:
                 # `gy` already carries the line's vertical offset through `baseline`;
                 # adding a second per-line offset here used to push line 2+ off the mask.
-                x0, y0 = xoff + gx, gy - lift
+                # `lift` moves the line DOWN by the extra rows above it. Subtracting it moved the
+                # text up instead, so every line with a vowel sign above the headline stroke lost
+                # the top of that sign at the edge of the canvas and the letters looked cut across
+                # (eleventh and twelfth reviews).
+                x0, y0 = xoff + gx, gy + lift
                 sx0, sy0 = max(0, -x0), max(0, -y0)
                 sx1, sy1 = min(glyph.width, width - x0), min(glyph.height, height - y0)
                 if sx1 <= sx0 or sy1 <= sy0:
