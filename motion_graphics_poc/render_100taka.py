@@ -49,7 +49,7 @@ CAPTION_SIZE, CAPTION_Y = 46, 1262
 CAP_SPEND = "আমি হলে এখনই খরচ করতাম না।"
 CAP_SCREEN = "AI দিয়ে দোকানের জন্য তিনটি পোস্ট\nবিনা খরচে তৈরি করতাম।"
 # (start time in the scene, text): the second half of the sentence starts when the voice reaches the comma
-CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে\nএবং বিক্রির টাকায় বিজ্ঞাপন চলে,"),
+CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে\nএবং খরচ বাদেও লাভ থাকে,"),
              (3.60, "১০০ টাকা শুধু সেটিতেই\nবুস্ট করতাম।"))
 
 _TOP = np.array((9, 20, 35), dtype=float)
@@ -378,7 +378,7 @@ CROSS_T = 0.70                     # the voice says "এখনই খরচ ক�
 CROSS_DUR = 0.30
 DROP_T, DROP_END = 1.00, 1.55      # the note goes into the pocket while that is said ...
 SAVED_T = 1.60                     # ... and is saved
-CROSS_OUT_T, CROSS_OUT_DUR = 1.65, 0.25   # the cross fades out once the note is in the pocket (it used to stay)
+CROSS_OUT_T, CROSS_OUT_DUR = 1.45, 0.25   # the cross fades out while the note is going into the pocket
 
 
 def scene_spend(t):
@@ -466,14 +466,14 @@ INFO_BOXES = ((20, 70, 131, 100),      # "পণ্য: handbag,"
               (426, 70, 658, 100))     # "ঠিকানা: Muktagacha Mymensingh"
 INFO_ZOOM = 1.6
 INFO_Y, INFO_PITCH = 122, 51           # top of the first line, distance between lines (inside the card)
-INFO_T = 1.07                          # they appear as the composer folds away
+INFO_T = 0.77                          # they appear as the composer folds away
 SEND_BTN_BOX = (728, 165, 768, 205)                    # the blue send button inside chat_prompt.png
 SEND_BTN_SIZE = 56
 PROMPT_BOX = (30, 140, 970, 700)                       # the composer box inside the card
 LINE_X = 56                                            # left edge of the enlarged lines
 LINE_Y = (164, 247, 330, 413, 496, 579)                 # top of each enlarged line
-SEND_T = 0.80                                          # the send button is tapped
-GROW_T = 0.93                                          # the card grows into the list of posts
+SEND_T = 0.50                                          # the send button is tapped
+GROW_T = 0.63                                          # the card grows into the list of posts
 FOLD_DUR = 0.30                                        # ... while the composer folds away
 # The three posts are the AI's own answers to the prompt above, as they are in the user's
 # screenshots (Screenshot 2026-12-06 081736.png and 081746.png), re-typeset so that they can be
@@ -494,10 +494,10 @@ CARD_COL = (CYAN, LIME, CORAL)
 POST_X, POST_W = 30, 940                               # the post cards, inside the chat card
 HERO_Y, HERO_H = 337, 336                              # post 1 is shown large ...
 PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 717, 176, 16       # ... posts 2 and 3 as smaller previews below it
-HERO_T = 1.40                                          # when post 1 arrives
-MORE_T = 1.90                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
-PREVIEW_T = (2.05, 2.40)                               # when the two previews arrive ("তিনটি পোস্ট"); all three
-                                                       # then stay for 1.9 s (the reviewer asked for 1.5-2 s)
+HERO_T = 1.12                                          # when post 1 arrives
+MORE_T = 1.62                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
+PREVIEW_T = (1.77, 2.07)                               # when the two previews arrive (just before "তিনটি পোস্ট" is
+                                                       # said); all three then stay for 2.6 s
 POST_TEXT_X = 92                                       # left edge of the text in the large post
 SOFT = (214, 224, 234)
 SCREEN_CHIP = pill_sprite("AI চ্যাট: উদাহরণ", 40, CYAN, (14, 30, 46, 235), (46, 77, 91))
@@ -749,10 +749,12 @@ def bn(n):
 # The sample calculation for post 1: the orders it had before any boost, at 100 taka each, 50 taka
 # paid for each bag, and the 100 taka that is still to be spent on the boost. It is not a result of
 # the boost, and what is left is not called profit: packaging, delivery and other costs are not
-# part of this example, and their real amounts are not known.
+# part of this example, and their real amounts are not known. The first number is what the
+# confirmed orders would bring in if they all go through (an order can still be cancelled), so it
+# is the potential value of the orders, not sales.
 _ORDERS = RESP[0][1]
 _SALES, _COST, _AD = _ORDERS * 100, _ORDERS * 50, 100
-LEDGER_TERMS = ((bn(_SALES), "বিক্রি", WHITE), (bn(_COST), "কেনা খরচ", WHITE),
+LEDGER_TERMS = ((bn(_SALES), "অর্ডারের মূল্য", WHITE), (bn(_COST), "কেনা খরচ", WHITE),
                 (bn(_AD), "বিজ্ঞাপন", CYAN), (bn(_SALES - _COST - _AD), "অবশিষ্ট", LIME))
 # where the first three numbers come from (the fourth is what the line under the card is about)
 LEDGER_HOW = (f"{bn(_ORDERS)}টি অর্ডার × {bn(100)}", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)}", "সম্ভাব্য বাজেট", None)
@@ -779,7 +781,7 @@ EXAMPLE_NOTE = text_sprite("তিনটি পোস্টের সমান �
 EXAMPLE_NOTE_Y = 291                  # centre line of that second line
 BUDGET_PILL = pill_sprite("মোট ১০০ টাকা বিজ্ঞাপনের বাজেট", 38, CYAN, (14, 30, 46, 235), (46, 77, 91))
 BUDGET_Y = 1172
-LEDGER_NOTE = text_sprite("প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে", 30, SOFT)[0]
+LEDGER_NOTE = text_sprite("অর্ডার বাতিল হতে পারে; প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে", 28, SOFT)[0]
 LEDGER_NOTE_Y = LEDGER_Y + LEDGER_H + 12        # top edge of that line, under the card
 
 
@@ -816,7 +818,7 @@ def make_ledger():
     s = Image.new("RGBA", (LEDGER_W, LEDGER_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
     d.rounded_rectangle((0, 0, LEDGER_W - 1, LEDGER_H - 1), radius=28, fill=PANEL2 + (255,), outline=(64, 96, 118, 255), width=3)
-    draw_text_left(s, "নমুনা হিসাব: বিক্রি থেকে আয় ও সম্ভাব্য বিজ্ঞাপন বাজেট", 28, 16, 30, CYAN, 884)
+    draw_text_left(s, "নমুনা হিসাব: অর্ডারের সম্ভাব্য মূল্য ও সম্ভাব্য বিজ্ঞাপন বাজেট", 28, 16, 30, CYAN, 884)
     return s
 
 
@@ -832,7 +834,7 @@ SIGN_SPRITES = [text_sprite(s, 48, MUTED)[0] for s in LEDGER_SIGNS]
 
 
 def scene_boost(t, shots):
-    """“যে পোস্টে বেশি অর্ডার আসে এবং বিক্রির টাকায় বিজ্ঞাপন চলে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
+    """“যে পোস্টে বেশি অর্ডার আসে এবং খরচ বাদেও লাভ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
     - the three posts with their answers (sample numbers), the one with the most orders is picked,
     a sample calculation shows what is left before the costs that are not counted, and the 100 taka
     goes to that post only."""
