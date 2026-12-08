@@ -35,7 +35,8 @@ A high-contrast cold-open poses “১ পণ্য / ফ্রি AI → ৩ট
 ## The 100-taka Short (18.5 s, with voice)
 
 `render_100taka.py` renders the "১০০ টাকা" Short: 1080x1920, 30 fps, H.264 at 8 Mbps, five scenes
-(hook, spend, screen, boost, ask) with burned-in Bengali captions. `mix_100taka_tts.py` adds the five
+(hook, spend, screen, boost, ask; 2.9, 2.3, 4.7, 5.8 and 2.8 s) with burned-in Bengali captions.
+`mix_100taka_tts.py` adds the five
 `voice-01` lines and a music bed, ducks the music under the voice and normalises the mix to -14 LUFS.
 
 From the repository root:
@@ -59,6 +60,16 @@ What the video shows, and where it comes from:
   one names the product, the price and the shop with its address. Post 2 carries one extra
   sentence, "অর্ডার করতে ইনবক্স করুন।", which the reviewer asked for and the user approved on
   2026-12-07; it is not part of the AI's answer.
-- The inbox, order and profit figures in the boost scene are sample numbers and are labelled
+- In the screen scene post 1 is shown large; a line between it and the two small previews says
+  "আরও ২টি পোস্ট তৈরি হয়েছে।", so that the other two need not be read.
+- The inbox, order and ledger figures in the boost scene are sample numbers and are labelled
   "উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়" (the real cost per bag is not known). The budget is a
-  total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট".
+  total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট". The ledger shows where each number comes from
+  ("৫টি অর্ডার × ১০০", "৫টি ব্যাগ × ৫০", "মোট বাজেট") and calls the result "অবশিষ্ট", not profit:
+  "প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে".
+- The closing question on screen is "ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা পেলে তুমি কী করতে?"; the
+  voice says the short form, "তুমি ১০০ টাকা পেলে কী করতে?".
+- Line 4 is "যে পোস্টে বেশি অর্ডার আসে এবং খরচ বাদেও লাভ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।"
+  (`outputs/tts100_line4_e.mp3`, the raw take). The reviewer found its last clause too fast, so
+  `outputs/tts100_line4.mp3` is that take split at the comma and slowed with ffmpeg `atempo`
+  (0.97 before the comma, 0.92 after it); the pitch is unchanged.
