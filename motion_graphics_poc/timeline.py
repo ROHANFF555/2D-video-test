@@ -6,17 +6,19 @@ Every scene length is a multiple of 0.1 s, so each scene is a whole number of fr
 FPS = 30
 
 # (scene, length): hook | spend | screen | boost | ask
-# The closing question is now spoken in full (tenth review), so the ask scene is 2.7 s longer than in
-# the last cut (20.5 s -> 23.2 s). The other scenes keep their lengths.
-SCENES = (("hook", 2.9), ("spend", 2.3), ("screen", 5.7), ("boost", 6.8), ("ask", 5.5))
-DURATION = round(sum(length for _, length in SCENES), 3)       # 23.2 s
+# Twelfth pass (eleventh review): the hook is 0.2 s longer so the question and its three options
+# stay on screen; the screen scene is shorter (the three posts arrive while the line is spoken)
+# and the boost scene takes that time, so the chart is on screen for two seconds before the
+# calculation replaces it. The pauses between the voice lines are 0.5-0.6 s.
+SCENES = (("hook", 3.1), ("spend", 2.3), ("screen", 4.4), ("boost", 7.2), ("ask", 5.4))
+DURATION = round(sum(length for _, length in SCENES), 3)       # 22.4 s
 
-# Where each of the five voice lines starts. The pauses between lines are 0.21-0.25 s, except the
-# two reading beats: 0.76 s after line 3 (the tenth review asked for the 1.1 s pause to be shorter;
-# the three posts stay on screen) and 1.04 s after line 4 (the calculation stays on screen).
-# Line 4 starts 0.57 s before the boost scene and ends 0.96 s before that scene ends; the closing
-# question starts 0.08 s into the ask scene and ends 0.54 s before the final music hit.
-VOICE_START = (0.03, 3.10, 5.45, 10.33, 17.78)
+# Where each of the five voice lines starts.
+# Line 1 ends at 2.89 s; line 2 starts with the spend scene. Line 3 (5.45-9.57 s) ends 0.23 s before
+# the screen scene does; line 4 starts 0.30 s into the boost scene (0.53 s after line 3) and ends
+# 0.49 s before that scene ends; line 5 starts 0.08 s into the ask scene (0.57 s after line 4) and
+# ends 0.49 s before the final music hit.
+VOICE_START = (0.03, 3.10, 5.45, 10.10, 17.08)
 
 # The longest pause kept inside each line; a longer one is shortened to this.
 # Lines 1-4: the hook came back from TTS with a 0.7 s gap in the middle, and line 4 with a 0.45 s
@@ -24,4 +26,4 @@ VOICE_START = (0.03, 3.10, 5.45, 10.33, 17.78)
 MAX_PAUSE = (0.20, 0.20, 0.20, 0.20, 0.45)
 
 # The music bed (make_music.py) lands its final hit here and rings out to DURATION.
-MUSIC_HIT = 22.7
+MUSIC_HIT = 21.95

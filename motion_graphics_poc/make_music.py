@@ -10,12 +10,12 @@ copyright and can be reused, remixed and published without restriction.
     .venv/bin/python motion_graphics_poc/make_music.py --stats      # print stem levels
 
 Output (44.1 kHz, 16-bit stereo, 23.2 s each):
-    assets/music/track1_upbeat.wav    ~116 BPM   bright, driving, tech / marketing
-    assets/music/track2_lofi.wav       ~85 BPM   warm, relaxed lo-fi
-    assets/music/track3_playful.wav   ~106 BPM   light, bouncy marimba
+    assets/music/track1_upbeat.wav    ~120 BPM   bright, driving, tech / marketing
+    assets/music/track2_lofi.wav       ~87 BPM   warm, relaxed lo-fi
+    assets/music/track3_playful.wav   ~109 BPM   light, bouncy marimba
 
-Each track starts on the first frame and lands a final hit at MUSIC_HIT (22.7 s), right
-after the last spoken line, then rings out to silence at DURATION (23.2 s); both come
+Each track starts on the first frame and lands a final hit at MUSIC_HIT (21.95 s), right
+after the last spoken line, then rings out to silence at DURATION (22.4 s); both come
 from timeline.py. Every track is written for whole bars up to that hit: 11 bars
 (track 1), 8 bars (track 2) and 10 bars (track 3), so each one runs a little slower
 than its nominal tempo (120, 84 and 108 BPM). The same seed is used on every run, so
@@ -363,7 +363,7 @@ def finish(stems, stats=False, voice_cut=-3.0, mid_cut=0.0, **kw):
 
 # ------------------------------------------------------------------------------- tracks
 def track_upbeat(stats=False):
-    """~116 BPM (11 bars to the final hit), C major (C G Am F twice, then C F G into the last hit).
+    """~120 BPM (11 bars to the final hit), C major (C G Am F twice, then C F G into the last hit).
     Arpeggio, pumping pad and bass, four-on-the-floor."""
     rng = np.random.default_rng(101)
     chord = {"C": (36, (60, 64, 67)), "G": (43, (59, 62, 67)), "Am": (45, (57, 60, 64)), "F": (41, (57, 60, 65))}
@@ -436,7 +436,7 @@ def track_upbeat(stats=False):
 
 
 def track_lofi(stats=False):
-    """~85 BPM (8 bars to the final chord), C major (Fmaj7 Em7 Dm7 Cmaj7, then Fmaj7 Em7 Dm7 G7sus).
+    """~87 BPM (8 bars to the final chord), C major (Fmaj7 Em7 Dm7 Cmaj7, then Fmaj7 Em7 Dm7 G7sus).
     Electric piano, swung drums, crackle."""
     rng = np.random.default_rng(202)
     prog = ["Fmaj7", "Em7", "Dm7", "Cmaj7", "Fmaj7", "Em7", "Dm7", "G7sus"]
@@ -519,7 +519,7 @@ def track_lofi(stats=False):
 
 
 def track_playful(stats=False):
-    """~106 BPM (10 bars to the final hit), D major (D Bm G A twice, then G A into the last hit).
+    """~109 BPM (10 bars to the final hit), D major (D Bm G A twice, then G A into the last hit).
     Marimba arpeggio, bouncy bass, shaker."""
     rng = np.random.default_rng(303)
     chord = {"D": (38, (62, 66, 69)), "Bm": (47, (62, 66, 71)), "G": (43, (62, 67, 71)), "A": (45, (61, 64, 69))}

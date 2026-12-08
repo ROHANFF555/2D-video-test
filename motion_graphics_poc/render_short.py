@@ -191,15 +191,26 @@ class FontFace:
             widest = max(widest, int(math.ceil(max_x - min_x)))
             total_height += int(size * 1.32)
         total_height += int(bottom * size)
-        mask = Image.new("L", (max(1, widest + 4), max(1, total_height)), 0)
+        # The glyphs are added together on one canvas (and clipped at 255), not pasted one over the
+        # other. Pasting blends an anti-aliased edge with what is already there, so where two glyphs
+        # meet - the Bengali headline stroke runs across every letter - the shared pixel came out
+        # darker than either glyph and showed as a thin cut through the letters (eleventh review).
+        # Adding is exact where two edges meet and harmless where glyphs overlap.
+        width, height = max(1, widest + 4), max(1, total_height)
+        canvas = np.zeros((height, width), dtype=np.uint16)
         for glyph_records, advance, min_x, max_x, min_y, max_y in line_records:
             line_width = max_x - min_x
             xoff = int(round((widest - line_width) / 2 - min_x + 2))
             for glyph, gx, gy in glyph_records:
                 # `gy` already carries the line's vertical offset through `baseline`;
                 # adding a second per-line offset here used to push line 2+ off the mask.
-                mask.paste(glyph, (xoff + gx, gy - lift), glyph)
-        return mask
+                x0, y0 = xoff + gx, gy - lift
+                sx0, sy0 = max(0, -x0), max(0, -y0)
+                sx1, sy1 = min(glyph.width, width - x0), min(glyph.height, height - y0)
+                if sx1 <= sx0 or sy1 <= sy0:
+                    continue
+                canvas[y0 + sy0:y0 + sy1, x0 + sx0:x0 + sx1] += np.asarray(glyph)[sy0:sy1, sx0:sx1]
+        return Image.fromarray(np.minimum(canvas, 255).astype(np.uint8), "L")
 
 
 FONT = FontFace(FONT_PATH)

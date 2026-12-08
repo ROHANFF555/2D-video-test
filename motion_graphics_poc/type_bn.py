@@ -102,12 +102,17 @@ def text_sprite(text, size, color, weight="bold", shadow=True, alpha=1.0):
     at a position. Returns (sprite, pad): `pad` is the glow margin on every side."""
     mask, (_left, top, _right, bottom) = _text(text, size, weight)
     mask = mask.crop((0, top, mask.width, bottom))
-    pad = max(6, size // 5)
+    pad = max(8, size // 5)
     sprite = Image.new("RGBA", (mask.width + pad * 2, mask.height + pad * 2), (0, 0, 0, 0))
     if shadow:
-        glow = mask.filter(ImageFilter.GaussianBlur(max(3, size // 9)))
-        tint = Image.new("RGBA", mask.size, (0, 0, 0, int(215 * alpha)))
-        sprite.paste(tint, (pad + 2, pad + int(size * 0.05)), glow)
+        # The blur is taken on a zero-padded copy: blurring the cropped mask itself repeats its
+        # edge rows (Pillow extends the edges), so the glow never faded out and showed as a dark
+        # band with a hard edge above and below the text.
+        padded = Image.new("L", sprite.size, 0)
+        padded.paste(mask, (pad, pad))
+        glow = padded.filter(ImageFilter.GaussianBlur(max(3, size // 10)))
+        tint = Image.new("RGBA", sprite.size, (0, 0, 0, int(170 * alpha)))
+        sprite.paste(tint, (2, int(size * 0.05)), glow)
     sprite.paste(Image.new("RGBA", mask.size, color + (int(255 * alpha),)), (pad, pad), mask)
     return sprite, pad
 
