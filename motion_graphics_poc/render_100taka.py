@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the "১০০ টাকা" Short: 2D hook, three 2D scenes and the AI-chat screen segment.
 
-Timeline (18.5 s, see timeline.py): hook 2.9 s | spend 2.3 s | screen 4.7 s | boost 5.8 s | ask 2.8 s
+Timeline (20.5 s, see timeline.py): hook 2.9 s | spend 2.3 s | screen 5.7 s | boost 6.8 s | ask 2.8 s
 
 Usage:
   python render_100taka.py                 # full draft with captions
@@ -49,8 +49,8 @@ CAPTION_SIZE, CAPTION_Y = 46, 1262
 CAP_SPEND = "আমি হলে এখনই খরচ করতাম না।"
 CAP_SCREEN = "AI দিয়ে দোকানের জন্য তিনটি পোস্ট\nবিনা খরচে তৈরি করতাম।"
 # (start time in the scene, text): the second half of the sentence starts when the voice reaches the comma
-CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে\nএবং খরচ বাদেও লাভ থাকে,"),
-             (3.60, "১০০ টাকা শুধু সেটিতেই\nবুস্ট করতাম।"))
+CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে এবং\nপ্রাথমিক হিসাবেও লাভের সুযোগ থাকে,"),
+             (3.85, "১০০ টাকা শুধু সেটিতেই\nবুস্ট করতাম।"))
 
 _TOP = np.array((9, 20, 35), dtype=float)
 _BOTTOM = np.array((5, 11, 22), dtype=float)
@@ -370,7 +370,7 @@ def scene_hook(t):
     return img
 
 
-# ----------------------------------------------------------------------------- spend (2.9-5.3 s)
+# ----------------------------------------------------------------------------- spend (2.9-5.2 s)
 BTN_Y = 380
 POCKET_Y = 880
 SAVE_Y = 800                       # top of the "সঞ্চয়" line, above the pocket
@@ -378,7 +378,8 @@ CROSS_T = 0.70                     # the voice says "এখনই খরচ ক�
 CROSS_DUR = 0.30
 DROP_T, DROP_END = 1.00, 1.55      # the note goes into the pocket while that is said ...
 SAVED_T = 1.60                     # ... and is saved
-CROSS_OUT_T, CROSS_OUT_DUR = 1.45, 0.25   # the cross fades out while the note is going into the pocket
+CROSS_OUT_T, CROSS_OUT_DUR = 1.15, 0.25   # the cross fades out while the note is going into the pocket (0.3 s sooner:
+                                              # the ninth review asked for the cross to be on screen about 0.3 s less)
 
 
 def scene_spend(t):
@@ -436,7 +437,7 @@ def scene_spend(t):
     return img
 
 
-# ----------------------------------------------------------------------------- screen (5.3-10.0 s)
+# ----------------------------------------------------------------------------- screen (5.2-10.9 s)
 SCREEN_DIR = ROOT.parent / "assets" / "screen"
 PROMPT_CROP = SCREEN_DIR / "chat_prompt.png"           # written by crop_screen.py
 CARD_X, CARD_W = 40, 1000                              # the "screen" card
@@ -497,7 +498,8 @@ PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 717, 176, 16       # ... posts 2 and 3 as sm
 HERO_T = 1.12                                          # when post 1 arrives
 MORE_T = 1.62                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
 PREVIEW_T = (1.77, 2.07)                               # when the two previews arrive (just before "তিনটি পোস্ট" is
-                                                       # said); all three then stay for 2.6 s
+                                                       # said); all three then stay for 3.6 s
+READ_T = (4.40, 4.80, 5.20)                            # ... and in the reading beat after the line each one is outlined in turn
 POST_TEXT_X = 92                                       # left edge of the text in the large post
 SOFT = (214, 224, 234)
 SCREEN_CHIP = pill_sprite("AI চ্যাট: উদাহরণ", 40, CYAN, (14, 30, 46, 235), (46, 77, 91))
@@ -626,7 +628,7 @@ def screen_placeholder(t):
     d.ellipse((530, 690, 550, 710), fill=WHITE + (255,))
     draw_text(img, "স্ক্রিন রেকর্ডিং এখানে বসবে", W // 2, 790, 56, WHITE, 780)
     draw_text(img, "AI চ্যাট: প্রম্পট + ৩টি পোস্ট", W // 2, 890, 44, MUTED, 780)
-    draw_text(img, "৪.৭ সেকেন্ড", W // 2, 990, 50, CYAN, 780)
+    draw_text(img, "৫.৭ সেকেন্ড", W // 2, 990, 50, CYAN, 780)
     return img
 
 
@@ -685,9 +687,11 @@ def scene_screen(t, shots):
         px = POST_X + 120 * (1 - p)
         comp(card, faded(sprite, p), px, py)
         hot = 1 - smooth((t - tp - 0.5) / 0.4)        # the newest post is outlined for a moment
-        if hot > 0:
+        read = clamp01(1 - abs(t - (READ_T[i] + 0.2)) / 0.22)   # ... and each post again in the reading beat
+        glow = max(hot, read)
+        if glow > 0:
             cd.rounded_rectangle((px - 4, py - 4, px + POST_W + 3, py + sprite.height + 3), radius=30,
-                                 outline=CARD_COL[i] + (int(255 * hot * p),), width=6)
+                                 outline=CARD_COL[i] + (int(255 * glow * p),), width=6)
 
     p = ease_out((t - MORE_T) / 0.3)                # the line between post 1 and the two previews
     if p > 0:
@@ -720,7 +724,7 @@ def screen_last_frame(shots):
     return _SCREEN_LAST[id(shots)]
 
 
-# ----------------------------------------------------------------------------- boost (10.0-15.5 s)
+# ----------------------------------------------------------------------------- boost (10.9-17.7 s)
 ROW_X, ROW_W, ROW_H = 70, 940, 156
 ROW_Y = (318, 484, 650)
 ROW_CHIP_Y = 108                      # the two answer chips sit on this line of a row
@@ -728,17 +732,21 @@ DISSOLVE_T = 0.24                      # the posts of the last scene dissolve in
 # Sample numbers, not a real result: how many people wrote to the shop and how many ordered, per post.
 # Post 2 shows that many messages do not mean many orders.
 RESP = ((10, 5), (8, 1), (3, 0))
-CHIP_T = ((0.35, 0.50), (0.58, 0.73), (0.76, 0.91))    # when the two answers pop up on each row
-SELECT_T = 1.05                       # post 1 is picked: it has the most orders
-LEDGER_T = 1.20                       # the sample calculation for that post
+# The line starts 0.25 s before the scene: "যে পোস্টে বেশি অর্ডার আসে" ends at 1.54 s, the next clause
+# runs 1.74-3.86 s, and "১০০ টাকা শুধু সেটিতেই বুস্ট করতাম" 4.06-6.16 s. The answers, the choice and the
+# calculation now come one after the other (the ninth review: they appeared at once).
+CHIP_T = ((0.30, 0.45), (0.55, 0.70), (0.80, 0.95))    # when the two answers pop up on each row
+SELECT_T = 1.20                       # post 1 is picked: it has the most orders
+LEDGER_T = 1.85                       # the sample calculation for that post
 LEDGER_X, LEDGER_Y, LEDGER_W, LEDGER_H = 70, 822, 940, 236
-NOTE_T, NOTE_LAND = 3.50, 4.15        # the note flies in and lands on that post ...
-PILL_T = 4.20                         # ... and turns into the boost pill
-BUDGET_T = 4.40                       # what the 100 taka is: the whole ad budget
+WARN_T = 3.55                         # the warning under the card: what this example does not count
+NOTE_T, NOTE_LAND = 4.10, 4.70        # the note flies in and lands on that post ...
+PILL_T = 4.75                         # ... and turns into the boost pill
+BUDGET_T = 4.95                       # what the 100 taka is: the whole ad budget
 BOOST_POS = (ROW_X + ROW_W - 100, ROW_Y[0] + ROW_CHIP_Y)
 BOOST_TAP = (640, ROW_Y[0] + ROW_CHIP_Y)
-BOOST_CURSOR_KEYS = [(0.60, 1130, 640), (1.00, BOOST_TAP[0], BOOST_TAP[1]), (1.25, BOOST_TAP[0], BOOST_TAP[1]),
-                     (1.60, 1130, 560)]
+BOOST_CURSOR_KEYS = [(0.70, 1130, 640), (1.12, BOOST_TAP[0], BOOST_TAP[1]), (1.40, BOOST_TAP[0], BOOST_TAP[1]),
+                     (1.75, 1130, 560)]
 
 
 def bn(n):
@@ -760,8 +768,24 @@ LEDGER_TERMS = ((bn(_SALES), "অর্ডারের মূল্য", WHITE),
 LEDGER_HOW = (f"{bn(_ORDERS)}টি অর্ডার × {bn(100)}", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)}", "সম্ভাব্য বাজেট", None)
 LEDGER_SIGNS = ("−", "−", "=")
 LEDGER_COL_X = (150, 370, 590, 810)    # centres of the four terms, inside the ledger card
-TERM_T = (1.50, 1.85, 2.20, 2.55)      # when each term appears
-HOW_T = 2.85                           # ... and when the line about the costs that are not counted appears
+TERM_T = (2.15, 2.50, 2.85, 3.20)      # when each term appears
+
+def make_warning(text, size=34):
+    """The line under the calculation that says what this example does not count: a bright pill with a warning sign."""
+    mask = shaped_mask(text, size)
+    pad_x, pad_y, icon_w, gap = 24, 11, 32, 14
+    w, h = mask.width + icon_w + gap + pad_x * 2, mask.height + pad_y * 2
+    s = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(s)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=h // 2, fill=WARN_BG, outline=WARN_EDGE + (255,), width=3)
+    x0, x1, y0, y1 = pad_x, pad_x + icon_w, h // 2 - 15, h // 2 + 15       # the triangle and its "!"
+    cx = (x0 + x1) / 2
+    d.polygon(((x0, y1), (cx, y0), (x1, y1)), fill=WARN_FG + (255,))
+    d.line((cx, y0 + 11, cx, y0 + 19), fill=WARN_BG[:3] + (255,), width=4)
+    d.ellipse((cx - 2.5, y1 - 8, cx + 2.5, y1 - 3), fill=WARN_BG[:3] + (255,))
+    s.paste(Image.new("RGBA", mask.size, WARN_FG + (255,)), (pad_x + icon_w + gap, pad_y), mask)
+    return s
+
 
 # the three steps of this scene: a post that costs no ad money -> the most orders before any boost -> the 100 taka boosts that one
 STEP_LABELS = ("বিজ্ঞাপন ছাড়া পোস্ট", "বুস্টের আগে বেশি অর্ডার", "১০০ টাকা বুস্ট")
@@ -780,9 +804,12 @@ EXAMPLE_Y = 240                       # centre line of that label
 EXAMPLE_NOTE = text_sprite("তিনটি পোস্টের সমান সময়ের ফলাফল", 28, SOFT)[0]
 EXAMPLE_NOTE_Y = 291                  # centre line of that second line
 BUDGET_PILL = pill_sprite("মোট ১০০ টাকা বিজ্ঞাপনের বাজেট", 38, CYAN, (14, 30, 46, 235), (46, 77, 91))
-BUDGET_Y = 1172
-LEDGER_NOTE = text_sprite("অর্ডার বাতিল হতে পারে; প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে", 28, SOFT)[0]
-LEDGER_NOTE_Y = LEDGER_Y + LEDGER_H + 12        # top edge of that line, under the card
+# The warning under the card. The ninth review asked for it to be bigger and brighter and for less
+# text on the card, so it is now a bright amber pill with a warning sign, and shorter.
+WARN_FG, WARN_BG, WARN_EDGE = (255, 221, 115), (54, 38, 8, 245), (255, 190, 70)
+LEDGER_NOTE = make_warning("অর্ডার বাতিল হতে পারে · প্যাকেজিং ও ডেলিভারি খরচ বাদ")
+LEDGER_NOTE_Y = LEDGER_Y + LEDGER_H + 10        # top edge of that warning, under the card
+BUDGET_Y = LEDGER_NOTE_Y + LEDGER_NOTE.height + 14 + BUDGET_PILL.height // 2   # centre line of the budget pill
 
 
 def make_row(i):
@@ -818,7 +845,7 @@ def make_ledger():
     s = Image.new("RGBA", (LEDGER_W, LEDGER_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
     d.rounded_rectangle((0, 0, LEDGER_W - 1, LEDGER_H - 1), radius=28, fill=PANEL2 + (255,), outline=(64, 96, 118, 255), width=3)
-    draw_text_left(s, "নমুনা হিসাব: অর্ডারের সম্ভাব্য মূল্য ও সম্ভাব্য বিজ্ঞাপন বাজেট", 28, 16, 30, CYAN, 884)
+    draw_text_left(s, "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ", 28, 16, 32, CYAN, 884)
     return s
 
 
@@ -834,7 +861,7 @@ SIGN_SPRITES = [text_sprite(s, 48, MUTED)[0] for s in LEDGER_SIGNS]
 
 
 def scene_boost(t, shots):
-    """“যে পোস্টে বেশি অর্ডার আসে এবং খরচ বাদেও লাভ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
+    """“যে পোস্টে বেশি অর্ডার আসে এবং প্রাথমিক হিসাবেও লাভের সুযোগ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
     - the three posts with their answers (sample numbers), the one with the most orders is picked,
     a sample calculation shows what is left before the costs that are not counted, and the 100 taka
     goes to that post only."""
@@ -900,7 +927,7 @@ def scene_boost(t, shots):
             if i:                                  # the sign in front of this term
                 put(img, SIGN_SPRITES[i - 1], LEDGER_X + (LEDGER_COL_X[i - 1] + LEDGER_COL_X[i]) / 2,
                     LEDGER_Y + 98 + 14 * (1 - ta), ta)
-        na = smooth((t - HOW_T) / 0.3)             # the costs that this example does not count
+        na = smooth((t - WARN_T) / 0.3)            # the costs that this example does not count
         if na > 0:
             put(img, LEDGER_NOTE, W / 2, LEDGER_NOTE_Y + LEDGER_NOTE.height / 2 + 10 * (1 - na), na)
 
@@ -943,7 +970,7 @@ def scene_boost(t, shots):
     return img
 
 
-# ----------------------------------------------------------------------------- ask (15.5-18.5 s)
+# ----------------------------------------------------------------------------- ask (17.7-20.5 s)
 ASK_L0 = text_sprite("ডিজিটাল মার্কেটিংয়ের জন্য", 62, SOFT)[0]     # what the 100 taka is for
 ASK_L1 = text_sprite("১০০ টাকা পেলে তুমি", 80, WHITE)[0]
 ASK_Q = text_sprite("কী করতে", 132, LIME)[0]
@@ -1056,7 +1083,7 @@ def encode(frame_iter, output: Path):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--only-2d", action="store_true", help="Render only the three 2D scenes, without captions.")
-    p.add_argument("--only-hook", action="store_true", help="Render only the 4 s hook.")
+    p.add_argument("--only-hook", action="store_true", help="Render only the 2.9 s hook.")
     p.add_argument("--output", type=Path, default=None)
     args = p.parse_args()
     out_dir = ROOT.parent / "outputs"

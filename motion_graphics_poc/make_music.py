@@ -9,14 +9,17 @@ copyright and can be reused, remixed and published without restriction.
     .venv/bin/python motion_graphics_poc/make_music.py --track 2    # one of them
     .venv/bin/python motion_graphics_poc/make_music.py --stats      # print stem levels
 
-Output (44.1 kHz, 16-bit stereo, 18.5 s each):
+Output (44.1 kHz, 16-bit stereo, 20.5 s each):
     assets/music/track1_upbeat.wav    120 BPM   bright, driving, tech / marketing
-    assets/music/track2_lofi.wav       80 BPM   warm, relaxed lo-fi
-    assets/music/track3_playful.wav   107 BPM   light, bouncy marimba
+    assets/music/track2_lofi.wav       84 BPM   warm, relaxed lo-fi
+    assets/music/track3_playful.wav   108 BPM   light, bouncy marimba
 
-Each track starts on the first frame and lands a final hit at 18.0 s, right after the
-last spoken line, then rings out to silence at 18.5 s (timeline.py). The same seed is
-used on every run, so the files are reproducible.
+Each track starts on the first frame and lands a final hit at MUSIC_HIT (20.0 s), right
+after the last spoken line, then rings out to silence at DURATION (20.5 s); both come
+from timeline.py. Every track is written for whole bars up to that hit: 10 bars of 2 s
+(track 1), 7 bars (track 2) and 9 bars (track 3), so the two slower ones run a little
+faster than in the 18.5 s cut. The same seed is used on every run, so the files are
+reproducible.
 
 The balance was set from measurements, not by ear: every track is checked with
 `--stats` and with the octave-band table in the project notes.
@@ -34,7 +37,6 @@ from timeline import DURATION, MUSIC_HIT
 SR = 44100
 DUR = DURATION
 N = int(SR * DUR)
-assert MUSIC_HIT == 18.0, "the three tracks are written for a final hit at 18.0 s (9 bars of 2 s at 120 BPM)"
 TAIL = SR * 3                      # scratch room for release tails; cut at N
 TAU = 2.0 * np.pi
 OUT = Path(__file__).resolve().parent.parent / "assets" / "music"
@@ -361,20 +363,22 @@ def finish(stems, stats=False, voice_cut=-3.0, mid_cut=0.0, **kw):
 
 # ------------------------------------------------------------------------------- tracks
 def track_upbeat(stats=False):
-    """120 BPM, C major (C G Am F). Arpeggio, pumping pad and bass, four-on-the-floor."""
+    """120 BPM, C major (C G Am F, then F G into the last hit). Arpeggio, pumping pad and bass, four-on-the-floor."""
     beat, bar = 0.5, 2.0
     rng = np.random.default_rng(101)
     chord = {"C": (36, (60, 64, 67)), "G": (43, (59, 62, 67)), "Am": (45, (57, 60, 64)), "F": (41, (57, 60, 65))}
-    prog = ["C", "G", "Am", "F", "C", "G", "Am", "F", "G"]
+    prog = ["C", "G", "Am", "F", "C", "G", "Am", "F", "F", "G"]
+    last = len(prog) - 1
+    assert abs((last + 1) * bar - MUSIC_HIT) < 1e-6, "track 1 is 120 BPM: MUSIC_HIT must be a whole number of 2 s bars"
     S = {k: Stem() for k in ("arp", "pad", "bass", "kick", "clap", "hat", "fx")}
     kicks = []
     for b, name in enumerate(prog):
         t0 = b * bar
         root, (r, th, fi) = chord[name]
-        busy = 4 <= b < 8                       # 8-16 s: sixteenth-note arpeggio, one octave up
+        busy = 4 <= b < last                    # 8-18 s: sixteenth-note arpeggio, one octave up
         S["pad"].add(t0, pad([hz(m) for m in (r, th, fi)], bar - 0.04, seed=b))
         for e in range(8):                      # off-beat eighth-note bass
-            if b == 8 and e >= 6:
+            if b == last and e >= 6:
                 break
             S["bass"].add(t0 + e * 0.25, bass(hz(root), 0.16, decay=0.20), 1.0 if e % 2 else 0.7)
         lift = 12 if busy else 0
@@ -386,7 +390,7 @@ def track_upbeat(stats=False):
                          pluck(hz(m + lift), 0.45, decay=0.19), v, pan=0.4 if s % 2 else -0.4)
         for q in range(4):
             tq = t0 + q * beat
-            if b == 8 and q == 3:               # a breath before the last hit
+            if b == last and q == 3:              # a breath before the last hit
                 continue
             S["kick"].add(tq, kick(seed=b * 4 + q))
             kicks.append(tq)
@@ -398,12 +402,12 @@ def track_upbeat(stats=False):
             strong = (not busy) or s % 4 == 2
             v = (0.9 if strong else 0.35) * rng.uniform(0.85, 1.0)
             S["hat"].add(t0 + s * dt, hat(0.06, 0.016, seed=b * 16 + s), v, pan=0.3 if strong else -0.3)
-        if b % 2 == 1 and b < 8:
+        if b % 2 == 1 and b < last - 1:
             S["hat"].add(t0 + 1.75, hat(0.26, 0.08, seed=70 + b, lo=3800), 0.7, pan=0.25)
     S["fx"].add(0.0, noise_hit(1.4, 0.38, 3500, 11000, seed=5))
-    S["fx"].add(16.0, riser(2.0, seed=6))
-    # Final hit at 18.0 s: C major, rolled upward, with kick, clap and a short crash.
-    end = 18.0
+    S["fx"].add(MUSIC_HIT - 2.0, riser(2.0, seed=6))
+    # Final hit at MUSIC_HIT: C major, rolled upward, with kick, clap and a short crash.
+    end = MUSIC_HIT
     S["kick"].add(end, kick(d=0.5, decay=0.20, seed=99))
     S["clap"].add(end, noise_hit(0.3, 0.02, 900, 3600, seed=98, bursts=(0.010, 0.021), tail=0.7, tail_decay=0.08))
     S["fx"].add(end, noise_hit(1.0, 0.28, 3500, 11000, seed=97))
@@ -432,10 +436,11 @@ def track_upbeat(stats=False):
 
 
 def track_lofi(stats=False):
-    """80 BPM, C major (Fmaj7 Em7 Dm7 Cmaj7 ... G7sus). Electric piano, swung drums, crackle."""
-    beat, bar = 0.75, 3.0
-    swing = 0.085                           # off-beat eighths land late by ~64 ms
+    """84 BPM (7 bars to the final chord), C major (Fmaj7 Em7 Dm7 Cmaj7 ... G7sus). Electric piano, swung drums, crackle."""
     rng = np.random.default_rng(202)
+    prog = ["Fmaj7", "Em7", "Dm7", "Cmaj7", "Fmaj7", "Em7", "G7sus"]
+    beat, bar = MUSIC_HIT / len(prog) / 4, MUSIC_HIT / len(prog)
+    swing = 0.085                           # off-beat eighths land late by ~60 ms
 
     def at(b, pos):
         """Bar index + position in beats -> seconds, with swing on the off-beats."""
@@ -449,7 +454,6 @@ def track_lofi(stats=False):
 
     voicing = {"Fmaj7": (41, (53, 60, 64, 69)), "Em7": (40, (52, 59, 62, 67)), "Dm7": (38, (50, 57, 60, 65)),
                "Cmaj7": (36, (48, 55, 59, 64)), "G7sus": (43, (55, 60, 62, 65))}
-    prog = ["Fmaj7", "Em7", "Dm7", "Cmaj7", "Fmaj7", "G7sus"]
     melody = [
         [(1.0, 81, .8), (1.5, 84, .7), (2.5, 88, .9)],
         [(1.0, 86, .8), (2.0, 83, .7), (3.0, 79, .7)],
@@ -457,6 +461,7 @@ def track_lofi(stats=False):
         [(1.0, 83, .8), (2.5, 79, .7), (3.5, 76, .7)],
         [(1.0, 81, .8), (1.5, 84, .7), (2.5, 88, .8), (3.5, 86, .7)],
         [(0.5, 86, .7), (1.5, 84, .7), (2.5, 81, .7), (3.5, 79, .7)],
+        [(0.5, 83, .7), (1.5, 86, .8), (2.5, 88, .7), (3.5, 86, .6)],
     ]
     S = {k: Stem() for k in ("keys", "mel", "bass", "kick", "snare", "hat")}
     for b, name in enumerate(prog):
@@ -479,14 +484,14 @@ def track_lofi(stats=False):
                          accents[e] * rng.uniform(0.85, 1.0), pan=0.25)
         for pos in (0.75, 2.75):
             S["hat"].add(at(b, pos), hat(0.05, 0.012, seed=500 + b * 16 + int(pos * 4), lo=3200, hi=9000), 0.3, pan=0.25)
-    # Final chord at 18.0 s: Cmaj9 rolled upward, with the bass and a soft kick.
+    # Final chord at MUSIC_HIT: Cmaj9 rolled upward, with the bass and a soft kick.
     for k, m in enumerate((48, 55, 59, 62, 64)):
-        S["keys"].add(18.0 + 0.03 * k, keys(hz(m), 0.9, 0.9), pan=-0.3 + 0.15 * k)
+        S["keys"].add(MUSIC_HIT + 0.03 * k, keys(hz(m), 0.9, 0.9), pan=-0.3 + 0.15 * k)
     for k, m in enumerate((72, 76, 79, 83, 86)):
-        S["mel"].add(18.0 + 0.06 * k, bell(hz(m), 1.0, decay=0.45), 0.8, pan=0.2)
-    S["bass"].add(18.0, bass(hz(36), 0.9, h2=0.6, h3=0.25))
-    S["kick"].add(18.0, kick(d=0.36, f0=100, f1=48, decay=0.14, click=0.15, seed=99))
-    S["snare"].add(18.0, snare(seed=98), 0.5)
+        S["mel"].add(MUSIC_HIT + 0.06 * k, bell(hz(m), 1.0, decay=0.45), 0.8, pan=0.2)
+    S["bass"].add(MUSIC_HIT, bass(hz(36), 0.9, h2=0.6, h3=0.25))
+    S["kick"].add(MUSIC_HIT, kick(d=0.36, f0=100, f1=48, decay=0.14, click=0.15, seed=99))
+    S["snare"].add(MUSIC_HIT, snare(seed=98), 0.5)
 
     t = np.arange(N) / SR
     trem = 0.16 * np.sin(TAU * 4.3 * t)                 # slow stereo tremolo on the keys
@@ -512,11 +517,11 @@ def track_lofi(stats=False):
 
 
 def track_playful(stats=False):
-    """106.7 BPM (8 bars = 18 s), D major (D Bm G A). Marimba arpeggio, bouncy bass, shaker."""
-    beat, bar = 0.5625, 2.25
+    """108 BPM (9 bars to the final hit), D major (D Bm G A, then A into the last hit). Marimba arpeggio, bouncy bass, shaker."""
     rng = np.random.default_rng(303)
     chord = {"D": (38, (62, 66, 69)), "Bm": (47, (62, 66, 71)), "G": (43, (62, 67, 71)), "A": (45, (61, 64, 69))}
-    prog = ["D", "Bm", "G", "A", "D", "Bm", "G", "A"]
+    prog = ["D", "Bm", "G", "A", "D", "Bm", "G", "A", "A"]
+    beat, bar = MUSIC_HIT / len(prog) / 4, MUSIC_HIT / len(prog)
     melody = [
         [(0.0, 90, .8), (1.0, 93, .8), (1.5, 95, .9), (2.5, 93, .7)],
         [(0.0, 90, .8), (1.0, 88, .7), (2.0, 86, .8)],
@@ -526,6 +531,7 @@ def track_playful(stats=False):
         [(0.0, 95, .8), (1.0, 93, .7), (2.0, 90, .8)],
         [(0.0, 91, .8), (1.0, 95, .8), (1.5, 98, .9), (2.5, 95, .7)],
         [(0.5, 93, .8), (1.5, 97, .8), (2.5, 93, .7), (3.0, 88, .7)],
+        [(0.0, 85, .7), (1.0, 88, .8), (1.5, 93, .9), (2.5, 97, .8), (3.0, 93, .8), (3.5, 97, .9)],
     ]
     S = {k: Stem() for k in ("mar", "mel", "bass", "kick", "snap", "shaker", "tamb", "clap")}
     for b, name in enumerate(prog):
@@ -551,17 +557,17 @@ def track_playful(stats=False):
         if b >= 4:
             for e in range(4):
                 S["tamb"].add(t0 + (e + 0.5) * beat, hat(0.09, 0.035, seed=900 + b * 4 + e, lo=5000, hi=12000), 0.6, pan=-0.3)
-        if b == 7:
+        if b == len(prog) - 1:
             for pos, vel in ((3.0, 0.7), (3.5, 0.85)):
                 S["clap"].add(t0 + pos * beat, clap(seed=40 + int(pos * 2)), vel)
-    # Final hit at 18.0 s: D major, rolled, with kick and snap.
+    # Final hit at MUSIC_HIT: D major, rolled, with kick and snap.
     for k, m in enumerate((62, 66, 69, 74)):
-        S["mar"].add(18.0 + 0.02 * k, marimba(hz(m), 1.0, decay=0.45), 0.95, pan=-0.3 + 0.2 * k)
+        S["mar"].add(MUSIC_HIT + 0.02 * k, marimba(hz(m), 1.0, decay=0.45), 0.95, pan=-0.3 + 0.2 * k)
     for k, m in enumerate((74, 78, 81, 86)):
-        S["mel"].add(18.0 + 0.05 * k, bell(hz(m), 1.0, decay=0.45), 0.8, pan=0.15)
-    S["bass"].add(18.0, bass(hz(38), 0.8, decay=0.5, h2=0.5, h3=0.22))
-    S["kick"].add(18.0, kick(d=0.4, f0=110, f1=50, decay=0.16, click=0.2, seed=99))
-    S["snap"].add(18.0, snap(seed=98))
+        S["mel"].add(MUSIC_HIT + 0.05 * k, bell(hz(m), 1.0, decay=0.45), 0.8, pan=0.15)
+    S["bass"].add(MUSIC_HIT, bass(hz(38), 0.8, decay=0.5, h2=0.5, h3=0.22))
+    S["kick"].add(MUSIC_HIT, kick(d=0.4, f0=110, f1=50, decay=0.16, click=0.2, seed=99))
+    S["snap"].add(MUSIC_HIT, snap(seed=98))
 
     mar, mel = S["mar"].out(hp=200.0), S["mel"].out()
     rev = convolve(mar + 0.9 * mel + 0.5 * S["snap"].out() + 0.4 * S["clap"].out(), reverb_ir(1.1, lo=300, hi=6000, seed=31))
