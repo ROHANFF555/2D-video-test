@@ -9,17 +9,17 @@ copyright and can be reused, remixed and published without restriction.
     .venv/bin/python motion_graphics_poc/make_music.py --track 2    # one of them
     .venv/bin/python motion_graphics_poc/make_music.py --stats      # print stem levels
 
-Output (44.1 kHz, 16-bit stereo, 20.5 s each):
-    assets/music/track1_upbeat.wav    120 BPM   bright, driving, tech / marketing
-    assets/music/track2_lofi.wav       84 BPM   warm, relaxed lo-fi
-    assets/music/track3_playful.wav   108 BPM   light, bouncy marimba
+Output (44.1 kHz, 16-bit stereo, 23.2 s each):
+    assets/music/track1_upbeat.wav    ~116 BPM   bright, driving, tech / marketing
+    assets/music/track2_lofi.wav       ~85 BPM   warm, relaxed lo-fi
+    assets/music/track3_playful.wav   ~106 BPM   light, bouncy marimba
 
-Each track starts on the first frame and lands a final hit at MUSIC_HIT (20.0 s), right
-after the last spoken line, then rings out to silence at DURATION (20.5 s); both come
-from timeline.py. Every track is written for whole bars up to that hit: 10 bars of 2 s
-(track 1), 7 bars (track 2) and 9 bars (track 3), so the two slower ones run a little
-faster than in the 18.5 s cut. The same seed is used on every run, so the files are
-reproducible.
+Each track starts on the first frame and lands a final hit at MUSIC_HIT (22.7 s), right
+after the last spoken line, then rings out to silence at DURATION (23.2 s); both come
+from timeline.py. Every track is written for whole bars up to that hit: 11 bars
+(track 1), 8 bars (track 2) and 10 bars (track 3), so each one runs a little slower
+than its nominal tempo (120, 84 and 108 BPM). The same seed is used on every run, so
+the files are reproducible.
 
 The balance was set from measurements, not by ear: every track is checked with
 `--stats` and with the octave-band table in the project notes.
@@ -363,19 +363,19 @@ def finish(stems, stats=False, voice_cut=-3.0, mid_cut=0.0, **kw):
 
 # ------------------------------------------------------------------------------- tracks
 def track_upbeat(stats=False):
-    """120 BPM, C major (C G Am F, then F G into the last hit). Arpeggio, pumping pad and bass, four-on-the-floor."""
-    beat, bar = 0.5, 2.0
+    """~116 BPM (11 bars to the final hit), C major (C G Am F twice, then C F G into the last hit).
+    Arpeggio, pumping pad and bass, four-on-the-floor."""
     rng = np.random.default_rng(101)
     chord = {"C": (36, (60, 64, 67)), "G": (43, (59, 62, 67)), "Am": (45, (57, 60, 64)), "F": (41, (57, 60, 65))}
-    prog = ["C", "G", "Am", "F", "C", "G", "Am", "F", "F", "G"]
+    prog = ["C", "G", "Am", "F", "C", "G", "Am", "F", "C", "F", "G"]
     last = len(prog) - 1
-    assert abs((last + 1) * bar - MUSIC_HIT) < 1e-6, "track 1 is 120 BPM: MUSIC_HIT must be a whole number of 2 s bars"
+    beat, bar = MUSIC_HIT / len(prog) / 4, MUSIC_HIT / len(prog)
     S = {k: Stem() for k in ("arp", "pad", "bass", "kick", "clap", "hat", "fx")}
     kicks = []
     for b, name in enumerate(prog):
         t0 = b * bar
         root, (r, th, fi) = chord[name]
-        busy = 4 <= b < last                    # 8-18 s: sixteenth-note arpeggio, one octave up
+        busy = 4 <= b < last                    # from 8.3 s: sixteenth-note arpeggio, one octave up
         S["pad"].add(t0, pad([hz(m) for m in (r, th, fi)], bar - 0.04, seed=b))
         for e in range(8):                      # off-beat eighth-note bass
             if b == last and e >= 6:
@@ -436,9 +436,10 @@ def track_upbeat(stats=False):
 
 
 def track_lofi(stats=False):
-    """84 BPM (7 bars to the final chord), C major (Fmaj7 Em7 Dm7 Cmaj7 ... G7sus). Electric piano, swung drums, crackle."""
+    """~85 BPM (8 bars to the final chord), C major (Fmaj7 Em7 Dm7 Cmaj7, then Fmaj7 Em7 Dm7 G7sus).
+    Electric piano, swung drums, crackle."""
     rng = np.random.default_rng(202)
-    prog = ["Fmaj7", "Em7", "Dm7", "Cmaj7", "Fmaj7", "Em7", "G7sus"]
+    prog = ["Fmaj7", "Em7", "Dm7", "Cmaj7", "Fmaj7", "Em7", "Dm7", "G7sus"]
     beat, bar = MUSIC_HIT / len(prog) / 4, MUSIC_HIT / len(prog)
     swing = 0.085                           # off-beat eighths land late by ~60 ms
 
@@ -461,6 +462,7 @@ def track_lofi(stats=False):
         [(1.0, 83, .8), (2.5, 79, .7), (3.5, 76, .7)],
         [(1.0, 81, .8), (1.5, 84, .7), (2.5, 88, .8), (3.5, 86, .7)],
         [(0.5, 86, .7), (1.5, 84, .7), (2.5, 81, .7), (3.5, 79, .7)],
+        [(0.5, 77, .6), (1.5, 81, .8), (2.5, 84, .8)],
         [(0.5, 83, .7), (1.5, 86, .8), (2.5, 88, .7), (3.5, 86, .6)],
     ]
     S = {k: Stem() for k in ("keys", "mel", "bass", "kick", "snare", "hat")}
@@ -517,10 +519,11 @@ def track_lofi(stats=False):
 
 
 def track_playful(stats=False):
-    """108 BPM (9 bars to the final hit), D major (D Bm G A, then A into the last hit). Marimba arpeggio, bouncy bass, shaker."""
+    """~106 BPM (10 bars to the final hit), D major (D Bm G A twice, then G A into the last hit).
+    Marimba arpeggio, bouncy bass, shaker."""
     rng = np.random.default_rng(303)
     chord = {"D": (38, (62, 66, 69)), "Bm": (47, (62, 66, 71)), "G": (43, (62, 67, 71)), "A": (45, (61, 64, 69))}
-    prog = ["D", "Bm", "G", "A", "D", "Bm", "G", "A", "A"]
+    prog = ["D", "Bm", "G", "A", "D", "Bm", "G", "A", "G", "A"]
     beat, bar = MUSIC_HIT / len(prog) / 4, MUSIC_HIT / len(prog)
     melody = [
         [(0.0, 90, .8), (1.0, 93, .8), (1.5, 95, .9), (2.5, 93, .7)],
@@ -531,6 +534,7 @@ def track_playful(stats=False):
         [(0.0, 95, .8), (1.0, 93, .7), (2.0, 90, .8)],
         [(0.0, 91, .8), (1.0, 95, .8), (1.5, 98, .9), (2.5, 95, .7)],
         [(0.5, 93, .8), (1.5, 97, .8), (2.5, 93, .7), (3.0, 88, .7)],
+        [(0.0, 83, .7), (1.0, 86, .8), (1.5, 88, .8), (2.5, 86, .7)],
         [(0.0, 85, .7), (1.0, 88, .8), (1.5, 93, .9), (2.5, 97, .8), (3.0, 93, .8), (3.5, 97, .9)],
     ]
     S = {k: Stem() for k in ("mar", "mel", "bass", "kick", "snap", "shaker", "tamb", "clap")}

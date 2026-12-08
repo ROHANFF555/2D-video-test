@@ -6,22 +6,22 @@
 </style></head><body><main class="wrap"><div class="label" id="label"></div><div class="player"><video id="v" controls autoplay muted loop playsinline preload="auto">এই ব্রাউজারে MP4 চালানো যাচ্ছে না।</video><button id="sound">🔊 সাউন্ড শুনুন</button></div><div class="hint" id="hint"></div><div id="groups" style="display:flex;flex-direction:column;gap:10px;align-items:center"></div></main>
 <script>
 const v=document.getElementById('v'),label=document.getElementById('label'),hint=document.getElementById('hint'),sound=document.getElementById('sound'),groups=document.getElementById('groups');
-const V='?v=20261208c';
+const V='?v=20261208d';
 const groupsDef=[
  {cap:'ভয়েস + মিউজিক',keys:['m1','m2','m3','voice']},
  {cap:'শুধু মিউজিক (ভয়েস নেই)',keys:['o1','o2','o3']},
  {cap:'অন্যান্য',keys:['draft','2d','hook','tts']}
 ];
 const versions=[
- {key:'m1',btn:'১ · আপবিট',src:'outputs/short_100taka_music1.mp4',audio:true,label:'মিউজিক ১ · আপবিট (১২০ BPM) — ভয়েস + মিউজিক · ১৮.৫ সেকেন্ড'},
- {key:'m2',btn:'২ · লো-ফাই',src:'outputs/short_100taka_music2.mp4',audio:true,label:'মিউজিক ২ · লো-ফাই (৮০ BPM) — ভয়েস + মিউজিক · ১৮.৫ সেকেন্ড'},
- {key:'m3',btn:'৩ · প্লেফুল',src:'outputs/short_100taka_music3.mp4',audio:true,label:'মিউজিক ৩ · প্লেফুল মারিম্বা (১০৭ BPM) — ভয়েস + মিউজিক · ১৮.৫ সেকেন্ড'},
- {key:'voice',btn:'মিউজিক ছাড়া',src:'outputs/short_100taka_voice.mp4',audio:true,label:'ভয়েস আছে, মিউজিক নেই · ১৮.৫ সেকেন্ড'},
- {key:'o1',btn:'১ · আপবিট',src:'outputs/short_100taka_music1_only.mp4',audio:true,label:'মিউজিক ১ · আপবিট (১২০ BPM) — শুধু মিউজিক, ভয়েস নেই'},
- {key:'o2',btn:'২ · লো-ফাই',src:'outputs/short_100taka_music2_only.mp4',audio:true,label:'মিউজিক ২ · লো-ফাই (৮০ BPM) — শুধু মিউজিক, ভয়েস নেই'},
- {key:'o3',btn:'৩ · প্লেফুল',src:'outputs/short_100taka_music3_only.mp4',audio:true,label:'মিউজিক ৩ · প্লেফুল মারিম্বা (১০৭ BPM) — শুধু মিউজিক, ভয়েস নেই'},
- {key:'draft',btn:'ভয়েস ছাড়া',src:'outputs/short_100taka_draft.mp4',audio:false,label:'১০০ টাকা শর্টস · ড্রাফট ১৮.৫ সেকেন্ড · অডিও নেই'},
- {key:'2d',btn:'শুধু 2D',src:'outputs/short_100taka_2d.mp4',audio:false,label:'শুধু 2D অংশ ১১ সেকেন্ড · সাবটাইটেল ছাড়া · অডিও নেই'},
+ {key:'m1',btn:'১ · আপবিট',src:'outputs/short_100taka_music1.mp4',audio:true,label:'মিউজিক ১ · আপবিট (~১১৬ BPM) — ভয়েস + মিউজিক · ২৩.২ সেকেন্ড'},
+ {key:'m2',btn:'২ · লো-ফাই',src:'outputs/short_100taka_music2.mp4',audio:true,label:'মিউজিক ২ · লো-ফাই (~৮৫ BPM) — ভয়েস + মিউজিক · ২৩.২ সেকেন্ড'},
+ {key:'m3',btn:'৩ · প্লেফুল',src:'outputs/short_100taka_music3.mp4',audio:true,label:'মিউজিক ৩ · প্লেফুল মারিম্বা (~১০৬ BPM) — ভয়েস + মিউজিক · ২৩.২ সেকেন্ড'},
+ {key:'voice',btn:'মিউজিক ছাড়া',src:'outputs/short_100taka_voice.mp4',audio:true,label:'ভয়েস আছে, মিউজিক নেই · ২৩.২ সেকেন্ড'},
+ {key:'o1',btn:'১ · আপবিট',src:'outputs/short_100taka_music1_only.mp4',audio:true,label:'মিউজিক ১ · আপবিট (~১১৬ BPM) — শুধু মিউজিক, ভয়েস নেই'},
+ {key:'o2',btn:'২ · লো-ফাই',src:'outputs/short_100taka_music2_only.mp4',audio:true,label:'মিউজিক ২ · লো-ফাই (~৮৫ BPM) — শুধু মিউজিক, ভয়েস নেই'},
+ {key:'o3',btn:'৩ · প্লেফুল',src:'outputs/short_100taka_music3_only.mp4',audio:true,label:'মিউজিক ৩ · প্লেফুল মারিম্বা (~১০৬ BPM) — শুধু মিউজিক, ভয়েস নেই'},
+ {key:'draft',btn:'ভয়েস ছাড়া',src:'outputs/short_100taka_draft.mp4',audio:false,label:'১০০ টাকা শর্টস · ড্রাফট ২৩.২ সেকেন্ড · অডিও নেই'},
+ {key:'2d',btn:'শুধু 2D',src:'outputs/short_100taka_2d.mp4',audio:false,label:'শুধু 2D অংশ ১৭.৫ সেকেন্ড · সাবটাইটেল ছাড়া · অডিও নেই'},
  {key:'hook',btn:'নতুন হুক',src:'outputs/hook_100taka_2d.mp4',audio:false,label:'নতুন 2D হুক · ২.৯ সেকেন্ড · অডিও নেই'},
  {key:'tts',btn:'আগের TTS প্রিভিউ',src:'outputs/short_tts_preview.mp4',audio:true,label:'আগের ১৩ সেকেন্ডের শর্টস · TTS ভয়েস সহ'}
 ];

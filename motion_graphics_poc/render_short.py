@@ -47,13 +47,6 @@ CONTENT_W = CONTENT_R - CONTENT_L
 CAPTION_SIZE = 32
 CAPTION_Y = 850                     # caption box spans y 836..948, inside the safe area
 
-FONT_DATA = FONT_PATH.read_bytes()
-HB_FACE = hb.Face(hb.Blob(FONT_DATA), 0)
-HB_FONT = hb.Font(HB_FACE)
-HB_FONT.scale = (HB_FACE.upem, HB_FACE.upem)
-FT_FACE = freetype.Face(str(FONT_PATH))
-
-
 def clamp(x, lo=0.0, hi=1.0):
     return max(lo, min(hi, x))
 
@@ -108,86 +101,114 @@ def _script_runs(text):
     return [("".join(chars), script) for chars, script in runs]
 
 
-def _shape_run(text, size, baseline, pen_x, scale):
-    """Shape text one script run at a time; return (glyph_records, pen_x, min_x, max_x, min_y, max_y)."""
-    glyph_records = []
-    min_x = max_x = min_y = max_y = None
-    for run, script in _script_runs(text):
-        buf = hb.Buffer()
-        buf.add_str(run)
-        buf.guess_segment_properties()
-        buf.script = script
-        hb.shape(HB_FONT, buf)
-        for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
-            FT_FACE.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_NORMAL)
-            g = FT_FACE.glyph
-            bm = g.bitmap
-            if bm.width and bm.rows:
-                raw = bytes(bm.buffer)
-                pitch = bm.pitch
-                # FreeType grayscale glyphs are normally 8-bit, one byte per pixel.
-                glyph = Image.frombytes("L", (bm.width, bm.rows), raw, "raw", "L", pitch, 1)
-                gx = pen_x + pos.x_offset * scale + g.bitmap_left
-                gy = baseline - pos.y_offset * scale - g.bitmap_top
-                gx, gy = int(round(gx)), int(round(gy))
-                glyph_records.append((glyph, gx, gy))
-                min_x = gx if min_x is None else min(min_x, gx)
-                max_x = gx + bm.width if max_x is None else max(max_x, gx + bm.width)
-                min_y = gy if min_y is None else min(min_y, gy)
-                max_y = gy + bm.rows if max_y is None else max(max_y, gy + bm.rows)
-            pen_x += pos.x_advance * scale
-    return glyph_records, pen_x, min_x, max_x, min_y, max_y
+class FontFace:
+    """One font file: HarfBuzz shapes the text (glyph ids and positions), FreeType draws the glyphs.
+
+    Bengali needs real shaping (conjuncts, vowel reordering), so the glyphs are rasterised one by one
+    from the ids HarfBuzz returns instead of being drawn with ImageDraw.text.
+    """
+
+    def __init__(self, path):
+        self.path = Path(path)
+        data = self.path.read_bytes()
+        self.hb_face = hb.Face(hb.Blob(data), 0)
+        self.upem = self.hb_face.upem
+        self.hb_font = hb.Font(self.hb_face)
+        self.hb_font.scale = (self.upem, self.upem)
+        self.ft_face = freetype.Face(str(self.path))
+
+    def shape_run(self, text, size, baseline, pen_x, scale):
+        """Shape text one script run at a time; return (glyph_records, pen_x, min_x, max_x, min_y, max_y)."""
+        glyph_records = []
+        min_x = max_x = min_y = max_y = None
+        for run, script in _script_runs(text):
+            buf = hb.Buffer()
+            buf.add_str(run)
+            buf.guess_segment_properties()
+            buf.script = script
+            hb.shape(self.hb_font, buf)
+            for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+                self.ft_face.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_NORMAL)
+                g = self.ft_face.glyph
+                bm = g.bitmap
+                if bm.width and bm.rows:
+                    raw = bytes(bm.buffer)
+                    pitch = bm.pitch
+                    # FreeType grayscale glyphs are normally 8-bit, one byte per pixel.
+                    glyph = Image.frombytes("L", (bm.width, bm.rows), raw, "raw", "L", pitch, 1)
+                    gx = pen_x + pos.x_offset * scale + g.bitmap_left
+                    gy = baseline - pos.y_offset * scale - g.bitmap_top
+                    gx, gy = int(round(gx)), int(round(gy))
+                    glyph_records.append((glyph, gx, gy))
+                    min_x = gx if min_x is None else min(min_x, gx)
+                    max_x = gx + bm.width if max_x is None else max(max_x, gx + bm.width)
+                    min_y = gy if min_y is None else min(min_y, gy)
+                    max_y = gy + bm.rows if max_y is None else max(max_y, gy + bm.rows)
+                pen_x += pos.x_advance * scale
+        return glyph_records, pen_x, min_x, max_x, min_y, max_y
+
+    def mask(self, text, size, top=0.0, bottom=0.0):
+        """A shaped grayscale mask. Lines are separated by "\\n". Any "→" in the text is drawn as a
+        vector arrow because the fonts have no glyph for it.
+
+        `top` and `bottom` add that many em of empty rows above the first line and below the last one,
+        for fonts whose glyphs reach beyond the line box (Anek Bangla: its vowel signs rise above it
+        and its descending signs go below it). The glyph positions do not change, so with the default
+        0 the result is the plain line box.
+        """
+        lift = int(top * size)
+        lines = text.split("\n")
+        line_records = []
+        widest, total_height = 0, 0
+        scale = size / self.upem
+        self.ft_face.set_pixel_sizes(0, size)
+        for line in lines:
+            baseline = total_height + int(size * 0.94)
+            glyph_records = []
+            min_x, max_x = 0, 0
+            min_y, max_y = total_height, total_height + int(size * 1.35)
+            pen_x = 0.0
+            for i, run in enumerate(line.split("→")):
+                if i:
+                    arrow = arrow_bitmap(size)
+                    side = max(4, int(size * 0.16))
+                    ax = int(round(pen_x)) + side
+                    ay = baseline - int(size * 0.33) - arrow.height // 2
+                    glyph_records.append((arrow, ax, ay))
+                    min_x, max_x = min(min_x, ax), max(max_x, ax + arrow.width)
+                    min_y, max_y = min(min_y, ay), max(max_y, ay + arrow.height)
+                    pen_x += side * 2 + arrow.width
+                if not run:
+                    continue
+                recs, pen_x, a, b, c, e = self.shape_run(run, size, baseline, pen_x, scale)
+                glyph_records.extend(recs)
+                if recs:
+                    min_x, max_x = min(min_x, a), max(max_x, b)
+                    min_y, max_y = min(min_y, c), max(max_y, e)
+            advance = int(round(pen_x))
+            max_x = max(max_x, advance)
+            line_records.append((glyph_records, advance, min_x, max_x, min_y, max_y))
+            widest = max(widest, int(math.ceil(max_x - min_x)))
+            total_height += int(size * 1.32)
+        total_height += int(bottom * size)
+        mask = Image.new("L", (max(1, widest + 4), max(1, total_height)), 0)
+        for glyph_records, advance, min_x, max_x, min_y, max_y in line_records:
+            line_width = max_x - min_x
+            xoff = int(round((widest - line_width) / 2 - min_x + 2))
+            for glyph, gx, gy in glyph_records:
+                # `gy` already carries the line's vertical offset through `baseline`;
+                # adding a second per-line offset here used to push line 2+ off the mask.
+                mask.paste(glyph, (xoff + gx, gy - lift), glyph)
+        return mask
+
+
+FONT = FontFace(FONT_PATH)
 
 
 @lru_cache(maxsize=1024)
 def shaped_mask(text: str, size: int):
-    """Return a shaped grayscale mask using HarfBuzz glyph IDs + FreeType bitmaps.
-
-    Lines are separated by "\\n". Any "→" in the text is drawn as a vector arrow because
-    the font has no glyph for it.
-    """
-    lines = text.split("\n")
-    line_records = []
-    widest, total_height = 0, 0
-    scale = size / HB_FACE.upem
-    FT_FACE.set_pixel_sizes(0, size)
-    for line in lines:
-        baseline = total_height + int(size * 0.94)
-        glyph_records = []
-        min_x, max_x = 0, 0
-        min_y, max_y = total_height, total_height + int(size * 1.35)
-        pen_x = 0.0
-        for i, run in enumerate(line.split("→")):
-            if i:
-                arrow = arrow_bitmap(size)
-                side = max(4, int(size * 0.16))
-                ax = int(round(pen_x)) + side
-                ay = baseline - int(size * 0.33) - arrow.height // 2
-                glyph_records.append((arrow, ax, ay))
-                min_x, max_x = min(min_x, ax), max(max_x, ax + arrow.width)
-                min_y, max_y = min(min_y, ay), max(max_y, ay + arrow.height)
-                pen_x += side * 2 + arrow.width
-            if not run:
-                continue
-            recs, pen_x, a, b, c, e = _shape_run(run, size, baseline, pen_x, scale)
-            glyph_records.extend(recs)
-            if recs:
-                min_x, max_x = min(min_x, a), max(max_x, b)
-                min_y, max_y = min(min_y, c), max(max_y, e)
-        advance = int(round(pen_x))
-        max_x = max(max_x, advance)
-        line_records.append((glyph_records, advance, min_x, max_x, min_y, max_y))
-        widest = max(widest, int(math.ceil(max_x - min_x)))
-        total_height += int(size * 1.32)
-    mask = Image.new("L", (max(1, widest + 4), max(1, total_height)), 0)
-    for glyph_records, advance, min_x, max_x, min_y, max_y in line_records:
-        line_width = max_x - min_x
-        xoff = int(round((widest - line_width) / 2 - min_x + 2))
-        for glyph, gx, gy in glyph_records:
-            # `gy` already carries the line's vertical offset through `baseline`;
-            # adding a second per-line offset here used to push line 2+ off the mask.
-            mask.paste(glyph, (xoff + gx, gy), glyph)
-    return mask
+    """Return a shaped grayscale mask using HarfBuzz glyph IDs + FreeType bitmaps."""
+    return FONT.mask(text, size)
 
 
 def measure(text, size):

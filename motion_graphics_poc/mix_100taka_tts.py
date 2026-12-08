@@ -9,12 +9,12 @@ audio track is added. Nothing here is published.
     .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --music assets/music/track2_lofi.wav
 
 Inputs : outputs/tts100_line1.mp3 ... tts100_line5.mp3   (TTS, voice-01)
-         outputs/short_100taka_draft.mp4                 (20.5 s, no audio)
+         outputs/short_100taka_draft.mp4                 (23.2 s, no audio)
          assets/music/track*.wav                         (make_music.py, optional)
 
 Where each line starts and how long every scene is comes from timeline.py, which the
-renderer uses as well. Pauses inside a line that are longer than MAX_PAUSE are
-shortened, so the voice stays tight without changing its speed.
+renderer uses as well. MAX_PAUSE gives the longest pause kept inside each line; a longer
+one is shortened, so the voice stays tight without changing its speed.
 Outputs: outputs/short_100taka_voice.mp4                 (voice only, gitignored)
          outputs/short_100taka_music.mp4                 (voice + the --music file)
          outputs/short_100taka_music{1,2,3}.mp4          (--previews, voice + track)
@@ -55,7 +55,7 @@ MUSIC_GAP_DB = -6.0       # pauses and the closing chord: about -20 LUFS
 ALONE_LUFS = -16.0        # level of the music-only audition files (no ducking, no limiting needed)
 DUCK_ATTACK = 0.12        # seconds of fade-down before a line starts
 DUCK_RELEASE = 0.25       # seconds of fade-up after a line ends
-END_EARLY = 0.18          # the last line is released this much earlier, so the closing chord (18.0 s) lands unducked
+END_EARLY = 0.18          # the last line is released this much earlier, so the closing chord (MUSIC_HIT) lands unducked
 TRACKS = {1: "track1_upbeat.wav", 2: "track2_lofi.wav", 3: "track3_playful.wav"}
 
 
@@ -125,7 +125,7 @@ def trim(x, thr_db=-42.0, pad=PAD):
     return x[a:b]
 
 
-def tighten(x, max_gap=MAX_PAUSE, thr_db=-42.0):
+def tighten(x, max_gap=0.20, thr_db=-42.0):
     """Shorten pauses inside a line that are longer than `max_gap` to `max_gap`.
 
     The cut is made in the middle of the silence, with a 3 ms fade on both sides of the joint.
@@ -178,7 +178,8 @@ def build_voice(n):
     voice = np.zeros(n, dtype=np.float32)
     place = []
     for i, start in enumerate(VOICE_START, 1):
-        clip = tighten(trim(decode(OUT / f"tts100_line{i}.mp3")))
+        max_pause = MAX_PAUSE[i - 1] if isinstance(MAX_PAUSE, (tuple, list)) else MAX_PAUSE
+        clip = tighten(trim(decode(OUT / f"tts100_line{i}.mp3")), max_gap=max_pause)
         a = int(start * SR)
         b = a + len(clip)
         if place and a / SR - place[-1][1] < MIN_GAP:
