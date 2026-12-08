@@ -18,7 +18,8 @@ The screen segment shows the prompt from the user's own AI-chat screenshot (crop
 chat area by crop_screen.py and stored in assets/screen/chat_prompt.png; only the red
 spell-check underline is painted out, on the user's request). The three posts are the AI's own
 answers from the user's screenshots, re-typeset so that they can be read on a phone; post 2 has
-one sentence added on the user's request. If the
+one sentence added on the user's request. The product, price, shop and address that the prompt
+gives stay on screen under the key line for the whole scene. If the
 screenshot is missing, a labelled placeholder is drawn instead, so the draft is always renderable.
 """
 from __future__ import annotations
@@ -436,8 +437,8 @@ def scene_spend(t):
 SCREEN_DIR = ROOT.parent / "assets" / "screen"
 PROMPT_CROP = SCREEN_DIR / "chat_prompt.png"           # written by crop_screen.py
 CARD_X, CARD_W = 40, 1000                              # the "screen" card
-CARD_CY = 710                                          # ... centred on this line
-CARD_H0, CARD_H1 = 730, 990                            # ... the prompt, then the three posts
+CARD_CY = 660                                          # ... centred on this line
+CARD_H0, CARD_H1 = 730, 1109                           # ... the prompt, then the details and the three posts
 CHAT_BG = (33, 33, 33)
 PROMPT_BG = (27, 27, 27)                               # the composer's own background inside the crop
 SHARP = ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2)
@@ -453,6 +454,16 @@ PROMPT_LINES = [
     ((242, 122, 534, 152), 2.5),   # "সত্যিকারের ছাড় না থাকলে "বিশেষ অফার""
     ((534, 122, 709, 152), 2.5),   # "বা ছাড়ের কথা লিখবে না।"
 ]
+# The product details of that prompt stay on screen for the whole scene, one field per line, so that
+# it is clear where the posts got the product, the price, the shop and the address from.
+# (box in chat_prompt.png pixels; the boxes are cut at the spaces between the fields.)
+INFO_BOXES = ((20, 70, 137, 100),      # "পণ্য: [handbag],"
+              (138, 70, 251, 100),     # "দাম: [100] টাকা,"
+              (253, 70, 449, 100),     # "দোকান: [Rohan bag house],"
+              (451, 70, 683, 100))     # "ঠিকানা: Muktagacha Mymensingh"
+INFO_ZOOM = 1.6
+INFO_Y, INFO_PITCH = 122, 51           # top of the first line, distance between lines (inside the card)
+INFO_T = 1.40                          # they appear as the composer folds away
 SEND_BTN_BOX = (728, 165, 768, 205)                    # the blue send button inside chat_prompt.png
 SEND_BTN_SIZE = 56
 PROMPT_BOX = (30, 140, 970, 700)                       # the composer box inside the card
@@ -478,11 +489,11 @@ POSTS = (
 )
 CARD_COL = (CYAN, LIME, CORAL)
 POST_X, POST_W = 30, 940                               # the post cards, inside the chat card
-HERO_Y, HERO_H = 136, 372                              # post 1 is shown large ...
-PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 552, 200, 16       # ... posts 2 and 3 as smaller previews below it
-HERO_T = 1.46                                          # when post 1 arrives
-MORE_T = 2.10                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
-PREVIEW_T = (2.30, 2.80)                               # when the two previews arrive ("তিনটি পোস্ট")
+HERO_Y, HERO_H = 337, 336                              # post 1 is shown large ...
+PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 717, 176, 16       # ... posts 2 and 3 as smaller previews below it
+HERO_T = 1.80                                          # when post 1 arrives
+MORE_T = 2.40                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
+PREVIEW_T = (2.60, 3.05)                               # when the two previews arrive ("তিনটি পোস্ট")
 POST_TEXT_X = 92                                       # left edge of the text in the large post
 SOFT = (214, 224, 234)
 SCREEN_CHIP = pill_sprite("AI চ্যাট: উদাহরণ", 40, CYAN, (14, 30, 46, 235), (46, 77, 91))
@@ -545,14 +556,14 @@ def make_hero():
     tag, head, price, _cta, addr = POSTS[0]
     col = CARD_COL[0]
     s, d = post_card(POST_W, HERO_H, col, 28)
-    s.alpha_composite(pill_sprite(tag, 30, col, (14, 30, 46, 235), (46, 77, 91)), (28, 20))
+    s.alpha_composite(pill_sprite(tag, 30, col, (14, 30, 46, 235), (46, 77, 91)), (28, 16))
     room = POST_W - POST_TEXT_X - 28
-    icon_bag(d, 52, 148, 1.0, WHITE)
-    draw_text_left(s, head, POST_TEXT_X, 100, 54, WHITE, room)
-    draw_coin(d, 52, 242, 0.66)
-    draw_text_left(s, price, POST_TEXT_X, 198, 46, LIME, room)
-    icon_pin(d, 52, 336, 1.0, SOFT)
-    draw_text_left(s, addr, POST_TEXT_X, 294, 42, SOFT, room)
+    icon_bag(d, 52, 136, 1.0, WHITE)
+    draw_text_left(s, head, POST_TEXT_X, 88, 54, WHITE, room)
+    draw_coin(d, 52, 220, 0.66)
+    draw_text_left(s, price, POST_TEXT_X, 176, 46, LIME, room)
+    icon_pin(d, 52, 304, 1.0, SOFT)
+    draw_text_left(s, addr, POST_TEXT_X, 262, 42, SOFT, room)
     return s
 
 
@@ -561,14 +572,14 @@ def make_preview(i):
     tag, head, price, cta, addr = POSTS[i]
     col = CARD_COL[i]
     s, d = post_card(POST_W, PREVIEW_H, col, 24)
-    s.alpha_composite(pill_sprite(tag, 28, col, (14, 30, 46, 235), (46, 77, 91)), (24, 20))
-    draw_text_left(s, head, 174, 26, 34, WHITE, POST_W - 174 - 24)
-    draw_coin(d, 44, 106, 0.6)
-    w = draw_text_left(s, price, 72, 84, 32, LIME, 420)
+    s.alpha_composite(pill_sprite(tag, 28, col, (14, 30, 46, 235), (46, 77, 91)), (24, 14))
+    draw_text_left(s, head, 174, 18, 34, WHITE, POST_W - 174 - 24)
+    draw_coin(d, 44, 94, 0.6)
+    w = draw_text_left(s, price, 72, 72, 32, LIME, 420)
     if cta:                                          # the sentence the user asked to add to post 2
-        draw_text_left(s, cta, 72 + w + 12, 84, 32, WHITE, POST_W - (72 + w + 12) - 24)
-    icon_pin(d, 44, 166, 0.6, SOFT)
-    draw_text_left(s, addr, 72, 140, 30, SOFT, POST_W - 72 - 24)
+        draw_text_left(s, cta, 72 + w + 12, 72, 32, WHITE, POST_W - (72 + w + 12) - 24)
+    icon_pin(d, 44, 146, 0.6, SOFT)
+    draw_text_left(s, addr, 72, 120, 30, SOFT, POST_W - 72 - 24)
     return s
 
 
@@ -584,17 +595,20 @@ def rounded_image(im, radius):
 
 
 def load_screen():
-    """The enlarged prompt lines and the send button, cut from the user's screenshot."""
+    """The enlarged prompt lines, the send button and the product details, cut from the user's screenshot."""
     if not PROMPT_CROP.exists():
         return None
     prompt = Image.open(PROMPT_CROP).convert("RGB")
-    lines = []
-    for box, zoom in PROMPT_LINES:
+
+    def enlarged(box, zoom, radius):
         im = prompt.crop(box)
         im = im.resize((round(im.width * zoom), round(im.height * zoom)), Image.LANCZOS).filter(SHARP)
-        lines.append(rounded_image(im.convert("RGBA"), 14))
+        return rounded_image(im.convert("RGBA"), radius)
+
+    lines = [enlarged(box, zoom, 14) for box, zoom in PROMPT_LINES]
+    info = [enlarged(box, INFO_ZOOM, 10) for box in INFO_BOXES]
     send = prompt.crop(SEND_BTN_BOX).resize((SEND_BTN_SIZE, SEND_BTN_SIZE), Image.LANCZOS)
-    return lines, rounded_image(send.convert("RGBA"), SEND_BTN_SIZE // 2)
+    return lines, rounded_image(send.convert("RGBA"), SEND_BTN_SIZE // 2), info
 
 
 def screen_placeholder(t):
@@ -614,11 +628,11 @@ def screen_placeholder(t):
 
 def scene_screen(t, shots):
     """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the prompt is shown large and sent,
-    then the AI's three posts arrive: the first one large, the other two as smaller previews under
-    a line that says two more were made."""
+    the product details of the prompt stay on screen, then the AI's three posts arrive: the first
+    one large, the other two as smaller previews under a line that says two more were made."""
     if shots is None:
         return screen_placeholder(t)
-    lines, send = shots
+    lines, send, info = shots
     x0 = CARD_X
     grow = smooth((t - GROW_T) / 0.38)                # the composer box grows into a list of posts
     ch = round(CARD_H0 + (CARD_H1 - CARD_H0) * grow)
@@ -653,6 +667,11 @@ def scene_screen(t, shots):
             cd.polygon(((tip - 16, ly + line1.height - 1), (tip + 16, ly + line1.height - 1), (tip, ly + line1.height + 15)),
                        fill=LIME + (int(255 * c * (1 - k)),))
 
+    q = smooth((t - INFO_T) / 0.3)                # the product details of the prompt stay on screen
+    if q > 0:
+        for i, im in enumerate(info):
+            comp(card, faded(im, q), LINE_X, INFO_Y + i * INFO_PITCH)
+
     for i, tp in enumerate((HERO_T,) + PREVIEW_T):    # the three posts arrive one by one
         p = ease_out((t - tp) / 0.36)
         if p <= 0:
@@ -683,7 +702,7 @@ def scene_screen(t, shots):
         img.alpha_composite(fx)
 
     ImageDraw.Draw(img).rounded_rectangle((x0, y0, x0 + CARD_W - 1, y0 + ch - 1), radius=34, outline=CYAN + (255,), width=4)
-    img.alpha_composite(SCREEN_CHIP, (x0, y0 - 94))
+    img.alpha_composite(SCREEN_CHIP, (x0, y0 - 80))
     return img
 
 
@@ -723,27 +742,28 @@ def bn(n):
     return str(n).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
 
 
-# The sample calculation for post 1: its orders at 100 taka each, 50 taka paid for each bag, and the
-# 100 taka ad budget. What is left is not called profit: packaging, delivery and other costs are
-# not part of this example, and their real amounts are not known.
+# The sample calculation for post 1: the orders it had before any boost, at 100 taka each, 50 taka
+# paid for each bag, and the 100 taka that is still to be spent on the boost. It is not a result of
+# the boost, and what is left is not called profit: packaging, delivery and other costs are not
+# part of this example, and their real amounts are not known.
 _ORDERS = RESP[0][1]
 _SALES, _COST, _AD = _ORDERS * 100, _ORDERS * 50, 100
 LEDGER_TERMS = ((bn(_SALES), "বিক্রি", WHITE), (bn(_COST), "কেনা খরচ", WHITE),
                 (bn(_AD), "বিজ্ঞাপন", CYAN), (bn(_SALES - _COST - _AD), "অবশিষ্ট", LIME))
 # where the first three numbers come from (the fourth is what the line under the card is about)
-LEDGER_HOW = (f"{bn(_ORDERS)}টি অর্ডার × {bn(100)}", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)}", "মোট বাজেট", None)
+LEDGER_HOW = (f"{bn(_ORDERS)}টি অর্ডার × {bn(100)}", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)}", "সম্ভাব্য বাজেট", None)
 LEDGER_SIGNS = ("−", "−", "=")
 LEDGER_COL_X = (150, 370, 590, 810)    # centres of the four terms, inside the ledger card
 TERM_T = (1.50, 1.85, 2.20, 2.55)      # when each term appears
 HOW_T = 2.85                           # ... and when the line about the costs that are not counted appears
 
-# the three steps of this scene: a post that costs no ad money -> the post with the most orders -> the 100 taka boosts that one
-STEP_LABELS = ("বিজ্ঞাপন ছাড়া পোস্ট", "বেশি অর্ডার", "১০০ টাকা বুস্ট")
-STEP_SIZE = 34
+# the three steps of this scene: a post that costs no ad money -> the most orders before any boost -> the 100 taka boosts that one
+STEP_LABELS = ("বিজ্ঞাপন ছাড়া পোস্ট", "বুস্টের আগে বেশি অর্ডার", "১০০ টাকা বুস্ট")
+STEP_SIZE = 32
 STEP_T = (0.0, 0.4, PILL_T)                       # when each step lights up
 STEP_Y, STEP_GAP = 214, 12
-STEP_ON = [pill_sprite(s, STEP_SIZE, BG, LIME + (255,), None, pad_x=22, pad_y=8) for s in STEP_LABELS]
-STEP_OFF = [pill_sprite(s, STEP_SIZE, MUTED, (15, 29, 48, 235), (46, 77, 91), pad_x=22, pad_y=8) for s in STEP_LABELS]
+STEP_ON = [pill_sprite(s, STEP_SIZE, BG, LIME + (255,), None, pad_x=16, pad_y=8) for s in STEP_LABELS]
+STEP_OFF = [pill_sprite(s, STEP_SIZE, MUTED, (15, 29, 48, 235), (46, 77, 91), pad_x=16, pad_y=8) for s in STEP_LABELS]
 _arrow_mask = shaped_mask("→", 38)
 STEP_ARROW = Image.new("RGBA", _arrow_mask.size, (0, 0, 0, 0))
 STEP_ARROW.paste(Image.new("RGBA", _arrow_mask.size, MUTED + (255,)), (0, 0), _arrow_mask)
@@ -767,7 +787,7 @@ def make_row(i):
 
 
 def make_chip(text, icon, col, filled):
-    """A small pill with an icon: "ইনবক্স ১০" or "অর্ডার ৫"."""
+    """A small pill with an icon: "ইনবক্স ১০" or "নিশ্চিত অর্ডার ৫"."""
     mask = shaped_mask(text, 32)
     h = 58
     w = mask.width + 80
@@ -789,13 +809,13 @@ def make_ledger():
     s = Image.new("RGBA", (LEDGER_W, LEDGER_H), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
     d.rounded_rectangle((0, 0, LEDGER_W - 1, LEDGER_H - 1), radius=28, fill=PANEL2 + (255,), outline=(64, 96, 118, 255), width=3)
-    draw_text_left(s, "পোস্ট ১ · বিক্রি ও খরচের হিসাব", 28, 16, 32, CYAN, 600)
+    draw_text_left(s, "নমুনা হিসাব: বিক্রি থেকে আয় ও সম্ভাব্য বিজ্ঞাপন বাজেট", 28, 16, 30, CYAN, 884)
     return s
 
 
 ROW_SPRITES = [make_row(i) for i in range(3)]
 ROW_CHIPS = [[make_chip(f"ইনবক্স {bn(inbox)}", "inbox", CYAN, False),
-              make_chip(f"অর্ডার {bn(orders)}", "order", LIME if orders else MUTED, orders > 0)]
+              make_chip(f"নিশ্চিত অর্ডার {bn(orders)}", "order", LIME if orders else MUTED, orders > 0)]
              for inbox, orders in RESP]
 LEDGER = make_ledger()
 TERM_SPRITES = [(text_sprite(num, 64, col)[0], text_sprite(label, 32, MUTED)[0],
@@ -945,7 +965,7 @@ def scene_ask(t):
     if a2 > 0:
         s = 1 + 0.05 * abs(math.sin(math.tau * t / 0.8))
         put(img, rotated(scaled(ASK_MARK, s), 5 * math.sin(math.tau * t / 1.1)), ASK_MARK_CX, ASK_MARK_CY, a2)
-    a3 = smooth((t - 0.75) / 0.3)
+    a3 = smooth((t - 0.40) / 0.3)
     pulse = 1 + 0.03 * math.sin(math.tau * (t - 1.1) / 0.9) if t > 1.1 else 1.0
     put(img, scaled(ASK_PILL, pulse), W / 2, 1245 + ASK_PILL.height / 2, a3)
     return img

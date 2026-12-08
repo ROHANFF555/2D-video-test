@@ -60,15 +60,19 @@ What the video shows, and where it comes from:
   one names the product, the price and the shop with its address. Post 2 carries one extra
   sentence, "অর্ডার করতে ইনবক্স করুন।", which the reviewer asked for and the user approved on
   2026-12-07; it is not part of the AI's answer.
-- In the screen scene post 1 is shown large; a line between it and the two small previews says
-  "আরও ২টি পোস্ট তৈরি হয়েছে।", so that the other two need not be read.
+- In the screen scene the product, price, shop and address of the prompt stay on screen under the
+  key line for the whole scene, one field per line (cut from the same screenshot). Post 1 is shown
+  large; a line between it and the two small previews says "আরও ২টি পোস্ট তৈরি হয়েছে।", so that
+  the other two need not be read.
 - The inbox, order and ledger figures in the boost scene are sample numbers and are labelled
   "উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়" (the real cost per bag is not known). The budget is a
-  total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট". The ledger shows where each number comes from
-  ("৫টি অর্ডার × ১০০", "৫টি ব্যাগ × ৫০", "মোট বাজেট") and calls the result "অবশিষ্ট", not profit:
-  "প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে".
+  total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট". The orders are the ones that came before any boost
+  ("বুস্টের আগে বেশি অর্ডার", "নিশ্চিত অর্ডার ৫"), so the ledger is not a result of the boost: it
+  is titled "নমুনা হিসাব: বিক্রি থেকে আয় ও সম্ভাব্য বিজ্ঞাপন বাজেট", shows where each number comes
+  from ("৫টি অর্ডার × ১০০", "৫টি ব্যাগ × ৫০", "সম্ভাব্য বাজেট") and calls the result "অবশিষ্ট",
+  not profit: "প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে".
 - The closing question on screen is "ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা পেলে তুমি কী করতে?"; the
-  voice says the short form, "তুমি ১০০ টাকা পেলে কী করতে?".
+  voice says its end and the call to comment, "তুমি কী করতে? কমেন্টে বলো।".
 - Line 4 is "যে পোস্টে বেশি অর্ডার আসে এবং খরচ বাদেও লাভ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।"
   (`outputs/tts100_line4_e.mp3`, the raw take). The reviewer found its last clause too fast, so
   `outputs/tts100_line4.mp3` is that take split at the comma and slowed with ffmpeg `atempo`
