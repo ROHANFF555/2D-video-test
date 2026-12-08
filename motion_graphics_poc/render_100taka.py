@@ -17,7 +17,8 @@ no audio; the voice is mixed by mix_100taka_tts.py.
 The screen segment shows the prompt from the user's own AI-chat screenshot (cropped to the
 chat area by crop_screen.py and stored in assets/screen/chat_prompt.png; only the red
 spell-check underline is painted out, on the user's request). The three posts are the AI's own
-answers from the user's screenshots, re-typeset so that they can be read on a phone. If the
+answers from the user's screenshots, re-typeset so that they can be read on a phone; post 2 has
+one sentence added on the user's request. If the
 screenshot is missing, a labelled placeholder is drawn instead, so the draft is always renderable.
 """
 from __future__ import annotations
@@ -435,8 +436,8 @@ def scene_spend(t):
 SCREEN_DIR = ROOT.parent / "assets" / "screen"
 PROMPT_CROP = SCREEN_DIR / "chat_prompt.png"           # written by crop_screen.py
 CARD_X, CARD_W = 40, 1000                              # the "screen" card
-CARD_CY = 740                                          # ... centred on this line
-CARD_H0, CARD_H1 = 730, 942                            # ... the prompt, then the three posts
+CARD_CY = 710                                          # ... centred on this line
+CARD_H0, CARD_H1 = 730, 990                            # ... the prompt, then the three posts
 CHAT_BG = (33, 33, 33)
 PROMPT_BG = (27, 27, 27)                               # the composer's own background inside the crop
 SHARP = ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2)
@@ -463,18 +464,22 @@ FOLD_DUR = 0.30                                        # ... while the composer 
 # The three posts are the AI's own answers to the prompt above, as they are in the user's
 # screenshots (Screenshot 2026-12-06 081736.png and 081746.png), re-typeset so that they can be
 # read on a phone. Each one names the product, its price and the shop with its address.
+# The one exception is the call to action in post 2: "অর্ডার করতে ইনবক্স করুন।" is not in the AI's
+# answer; the reviewer asked for it and the user approved it on 2026-12-07.
+# (tag, headline, price, sentence after the price or None, shop with its address)
 POSTS = (
-    ("পোস্ট ১", "সুন্দর Handbag খুঁজছেন?", "আপনার পছন্দের Handbag মাত্র ১০০ টাকা!",
+    ("পোস্ট ১", "সুন্দর Handbag খুঁজছেন?", "আপনার পছন্দের Handbag মাত্র ১০০ টাকা!", None,
      "Rohan Bag House, মুক্তাগাছা, ময়মনসিংহ।"),
     ("পোস্ট ২", "আপনার প্রতিদিনের সঙ্গী হোক সুন্দর একটি Handbag!", "দাম মাত্র ১০০ টাকা।",
+     "অর্ডার করতে ইনবক্স করুন।",
      "Rohan Bag House, মুক্তাগাছা, ময়মনসিংহ।"),
-    ("পোস্ট ৩", "পছন্দের Handbag নিতে চলে আসুন আমাদের দোকানে!", "মূল্য: মাত্র ১০০ টাকা।",
+    ("পোস্ট ৩", "পছন্দের Handbag নিতে চলে আসুন আমাদের দোকানে!", "মূল্য: মাত্র ১০০ টাকা।", None,
      "Rohan Bag House, মুক্তাগাছা, ময়মনসিংহ।"),
 )
 CARD_COL = (CYAN, LIME, CORAL)
 POST_X, POST_W = 30, 940                               # the post cards, inside the chat card
 HERO_Y, HERO_H = 136, 400                              # post 1 is shown large ...
-PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 552, 176, 16       # ... posts 2 and 3 as smaller previews below it
+PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 552, 200, 16       # ... posts 2 and 3 as smaller previews below it
 HERO_T = 1.46                                          # when post 1 arrives
 PREVIEW_T = (2.30, 2.80)                               # when the two previews arrive ("তিনটি পোস্ট")
 POST_TEXT_X = 92                                       # left edge of the text in the large post
@@ -534,7 +539,7 @@ def post_card(w, h, col, radius):
 
 def make_hero():
     """Post 1, large: the question, the price, and the shop with its address."""
-    tag, head, price, addr = POSTS[0]
+    tag, head, price, _cta, addr = POSTS[0]
     col = CARD_COL[0]
     s, d = post_card(POST_W, HERO_H, col, 28)
     s.alpha_composite(pill_sprite(tag, 30, col, (14, 30, 46, 235), (46, 77, 91)), (28, 24))
@@ -549,16 +554,18 @@ def make_hero():
 
 
 def make_preview(i):
-    """Post 2 or 3, smaller: its headline, its price and the shop with its address."""
-    tag, head, price, addr = POSTS[i]
+    """Post 2 or 3, smaller: its headline, its price line and the shop with its address."""
+    tag, head, price, cta, addr = POSTS[i]
     col = CARD_COL[i]
     s, d = post_card(POST_W, PREVIEW_H, col, 24)
-    s.alpha_composite(pill_sprite(tag, 28, col, (14, 30, 46, 235), (46, 77, 91)), (24, 30))
-    draw_text_left(s, head, 174, 32, 34, WHITE, POST_W - 174 - 24)
-    draw_coin(d, 44, 124, 0.6)
-    w = draw_text_left(s, price, 72, 98, 32, LIME, 400)
-    d.ellipse((72 + w + 10, 120, 72 + w + 18, 128), fill=SOFT + (255,))
-    draw_text_left(s, addr, 72 + w + 30, 101, 30, SOFT, POST_W - (72 + w + 30) - 24)
+    s.alpha_composite(pill_sprite(tag, 28, col, (14, 30, 46, 235), (46, 77, 91)), (24, 20))
+    draw_text_left(s, head, 174, 26, 34, WHITE, POST_W - 174 - 24)
+    draw_coin(d, 44, 106, 0.6)
+    w = draw_text_left(s, price, 72, 84, 32, LIME, 420)
+    if cta:                                          # the sentence the user asked to add to post 2
+        draw_text_left(s, cta, 72 + w + 12, 84, 32, WHITE, POST_W - (72 + w + 12) - 24)
+    icon_pin(d, 44, 166, 0.6, SOFT)
+    draw_text_left(s, addr, 72, 140, 30, SOFT, POST_W - 72 - 24)
     return s
 
 
@@ -727,7 +734,7 @@ _arrow_mask = shaped_mask("→", 38)
 STEP_ARROW = Image.new("RGBA", _arrow_mask.size, (0, 0, 0, 0))
 STEP_ARROW.paste(Image.new("RGBA", _arrow_mask.size, MUTED + (255,)), (0, 0), _arrow_mask)
 STEP_ROW_W = sum(p.width for p in STEP_ON) + 2 * (STEP_ARROW.width + 2 * STEP_GAP)
-EXAMPLE_LABEL = text_sprite("উদাহরণ · নমুনা সংখ্যা", 30, SOFT)[0]
+EXAMPLE_LABEL = text_sprite("উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়", 30, SOFT)[0]
 EXAMPLE_Y = 281                       # centre line of that label
 BUDGET_PILL = pill_sprite("মোট ১০০ টাকা বিজ্ঞাপনের বাজেট", 38, CYAN, (14, 30, 46, 235), (46, 77, 91))
 BUDGET_Y = 1165
@@ -735,7 +742,7 @@ BUDGET_Y = 1165
 
 def make_row(i):
     """Post i as a compact row: its tag and headline (the answers are added while the scene runs)."""
-    tag, head, _, _ = POSTS[i]
+    tag, head = POSTS[i][:2]
     col = CARD_COL[i]
     s, d = post_card(ROW_W, ROW_H, col, 24)
     s.alpha_composite(pill_sprite(tag, 28, col, (14, 30, 46, 235), (46, 77, 91)), (24, 22))

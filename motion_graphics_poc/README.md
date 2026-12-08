@@ -56,6 +56,9 @@ What the video shows, and where it comes from:
 - The prompt is the user's own AI-chat screenshot (`assets/screen/chat_prompt.png`; only the red
   spell-check underline was painted out, on the user's request).
 - The three posts are the AI's own answers from the user's screenshots, re-typeset for a phone. Each
-  one names the product, the price and the shop with its address.
+  one names the product, the price and the shop with its address. Post 2 carries one extra
+  sentence, "অর্ডার করতে ইনবক্স করুন।", which the reviewer asked for and the user approved on
+  2026-12-07; it is not part of the AI's answer.
 - The inbox, order and profit figures in the boost scene are sample numbers and are labelled
-  "উদাহরণ · নমুনা সংখ্যা". The budget is a total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট".
+  "উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়" (the real cost per bag is not known). The budget is a
+  total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট".
