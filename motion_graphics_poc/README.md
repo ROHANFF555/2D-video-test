@@ -49,13 +49,16 @@ From the repository root:
 
 Scene lengths and the start of every voice line live in `timeline.py`, which both scripts read.
 `make_music.py` synthesizes the three beds in `assets/music/` and expects `MUSIC_HIT` to stay at
-18.0 s. `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot. The MP4s in
-`outputs/` are not checked into Git.
+18.0 s. `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
+retouches described below. The MP4s in `outputs/` are not checked into Git.
 
 What the video shows, and where it comes from:
 
-- The prompt is the user's own AI-chat screenshot (`assets/screen/chat_prompt.png`; only the red
-  spell-check underline was painted out, on the user's request).
+- The prompt is the user's own AI-chat screenshot (`assets/screen/chat_prompt.png`). Two things
+  are retouched in the crop, and nothing else: the red spell-check underline was painted out (the
+  user's request, 2026-12-07), and the six square brackets around the product, the price and the
+  shop were cut out and the line closed up (the reviewer's request, 2026-12-08: on a phone they
+  read as unfilled template placeholders). The words between them are as they were typed.
 - The three posts are the AI's own answers from the user's screenshots, re-typeset for a phone. Each
   one names the product, the price and the shop with its address. Post 2 carries one extra
   sentence, "অর্ডার করতে ইনবক্স করুন।", which the reviewer asked for and the user approved on
@@ -63,9 +66,11 @@ What the video shows, and where it comes from:
 - In the screen scene the product, price, shop and address of the prompt stay on screen under the
   key line for the whole scene, one field per line (cut from the same screenshot). Post 1 is shown
   large; a line between it and the two small previews says "আরও ২টি পোস্ট তৈরি হয়েছে।", so that
-  the other two need not be read.
+  the other two need not be read. All three stay on screen together for 1.9 s before the scene
+  ends.
 - The inbox, order and ledger figures in the boost scene are sample numbers and are labelled
-  "উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়" (the real cost per bag is not known). The budget is a
+  "উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়", with a second line, "তিনটি পোস্টের সমান সময়ের ফলাফল"
+  (the real cost per bag is not known). The budget is a
   total: "মোট ১০০ টাকা বিজ্ঞাপনের বাজেট". The orders are the ones that came before any boost
   ("বুস্টের আগে বেশি অর্ডার", "নিশ্চিত অর্ডার ৫"), so the ledger is not a result of the boost: it
   is titled "নমুনা হিসাব: বিক্রি থেকে আয় ও সম্ভাব্য বিজ্ঞাপন বাজেট", shows where each number comes
@@ -73,7 +78,8 @@ What the video shows, and where it comes from:
   not profit: "প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে".
 - The closing question on screen is "ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা পেলে তুমি কী করতে?"; the
   voice says its end and the call to comment, "তুমি কী করতে? কমেন্টে বলো।".
-- Line 4 is "যে পোস্টে বেশি অর্ডার আসে এবং খরচ বাদেও লাভ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।"
-  (`outputs/tts100_line4_e.mp3`, the raw take). The reviewer found its last clause too fast, so
-  `outputs/tts100_line4.mp3` is that take split at the comma and slowed with ffmpeg `atempo`
-  (0.97 before the comma, 0.92 after it); the pitch is unchanged.
+- Line 4 is "যে পোস্টে বেশি অর্ডার আসে এবং বিক্রির টাকায় বিজ্ঞাপন চলে, ১০০ টাকা শুধু সেটিতেই বুস্ট
+  করতাম।" (`outputs/tts100_line4_l.mp3`, the raw take). It says what the ledger shows; the earlier
+  wording, "খরচ বাদেও লাভ থাকে", could not be shown there, because packaging and delivery are not
+  part of the example. In `outputs/tts100_line4.mp3` the pause after "আসে" is shortened to 0.10 s
+  and the clause after the comma is slowed with ffmpeg `atempo` (0.95); the pitch is unchanged.

@@ -16,7 +16,8 @@ no audio; the voice is mixed by mix_100taka_tts.py.
 
 The screen segment shows the prompt from the user's own AI-chat screenshot (cropped to the
 chat area by crop_screen.py and stored in assets/screen/chat_prompt.png; only the red
-spell-check underline is painted out, on the user's request). The three posts are the AI's own
+spell-check underline is painted out, on the user's request, and the square brackets around the
+product, the price and the shop are cut out, on the reviewer's request). The three posts are the AI's own
 answers from the user's screenshots, re-typeset so that they can be read on a phone; post 2 has
 one sentence added on the user's request. The product, price, shop and address that the prompt
 gives stay on screen under the key line for the whole scene. If the
@@ -48,8 +49,8 @@ CAPTION_SIZE, CAPTION_Y = 46, 1262
 CAP_SPEND = "আমি হলে এখনই খরচ করতাম না।"
 CAP_SCREEN = "AI দিয়ে দোকানের জন্য তিনটি পোস্ট\nবিনা খরচে তৈরি করতাম।"
 # (start time in the scene, text): the second half of the sentence starts when the voice reaches the comma
-CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে\nএবং খরচ বাদেও লাভ থাকে,"),
-             (3.55, "১০০ টাকা শুধু সেটিতেই\nবুস্ট করতাম।"))
+CAP_BOOST = ((0.0, "যে পোস্টে বেশি অর্ডার আসে\nএবং বিক্রির টাকায় বিজ্ঞাপন চলে,"),
+             (3.60, "১০০ টাকা শুধু সেটিতেই\nবুস্ট করতাম।"))
 
 _TOP = np.array((9, 20, 35), dtype=float)
 _BOTTOM = np.array((5, 11, 22), dtype=float)
@@ -377,6 +378,7 @@ CROSS_T = 0.70                     # the voice says "এখনই খরচ ক�
 CROSS_DUR = 0.30
 DROP_T, DROP_END = 1.00, 1.55      # the note goes into the pocket while that is said ...
 SAVED_T = 1.60                     # ... and is saved
+CROSS_OUT_T, CROSS_OUT_DUR = 1.65, 0.25   # the cross fades out once the note is in the pocket (it used to stay)
 
 
 def scene_spend(t):
@@ -395,6 +397,7 @@ def scene_spend(t):
     img.alpha_composite(POCKET_FRONT, (px, py))
 
     crossed = t >= CROSS_T + CROSS_DUR
+    gone = smooth((t - CROSS_OUT_T) / CROSS_OUT_DUR)
     put(img, scaled(BOOST if not crossed else BOOST_OFF, 0.55 + 0.45 * pop(clamp01(t / 0.24))), W / 2, BTN_Y)
     c1 = smooth((t - CROSS_T) / 0.17)
     c2 = smooth((t - CROSS_T - 0.17) / 0.18)
@@ -404,13 +407,13 @@ def scene_spend(t):
         d.line((x0, y0, x0 + (x1 - x0) * c1, y0 + (y1 - y0) * c1), fill=CORAL + (255,), width=26)
         if c2 > 0:
             d.line((x1, y0, x1 + (x0 - x1) * c2, y0 + (y1 - y0) * c2), fill=CORAL + (255,), width=26)
-    elif crossed:
+    elif crossed and gone < 1:
         tc = CROSS_T + CROSS_DUR
-        put(img, scaled(CROSS, 1 + 0.06 * math.sin(math.tau * (t - tc) / 0.8)), W / 2, BTN_Y)
+        put(img, scaled(CROSS, 1 + 0.06 * math.sin(math.tau * (t - tc) / 0.8)), W / 2, BTN_Y, 1 - gone)
         tr = ((t - tc) % 0.9) / 0.9               # "no" signal keeps pulsing out of the button
         e = 70 * tr
         fd.rounded_rectangle((x0 - e, y0 - e, x1 + e, y1 + e), radius=40 + e,
-                             outline=CORAL + (int(190 * (1 - tr)),), width=6)
+                             outline=CORAL + (int(190 * (1 - tr) * (1 - gone)),), width=6)
     a = smooth((t - 0.35) / 0.2) * (1 - smooth((t - DROP_T) / 0.2))
     if a > 0:                                       # an arrow shows where the note goes
         ay = 520 + 10 * math.sin(math.tau * t / 0.5)
@@ -447,9 +450,9 @@ SHARP = ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2)
 # split at a space, so that every piece is 2.5 times the size of the screenshot text.
 PROMPT_LINES = [
     ((16, 12, 414, 50), 2.2),      # "আমার দোকানের জন্য তিনটি ফেসবুক পোস্ট লিখে দাও।"
-    ((20, 70, 310, 100), 2.5),     # "পণ্য: [handbag], দাম: [100] টাকা,"
-    ((310, 70, 505, 100), 2.5),    # "দোকান: [Rohan bag house],"
-    ((505, 70, 693, 100), 2.5),    # "ঠিকানা: Muktagacha Mymensingh"
+    ((20, 70, 295, 100), 2.5),     # "পণ্য: handbag, দাম: 100 টাকা, দোকান:"
+    ((295, 70, 483, 100), 2.5),    # "Rohan bag house, ঠিকানা:"
+    ((483, 70, 658, 100), 2.5),    # "Muktagacha Mymensingh"
     ((20, 122, 242, 152), 2.5),    # "প্রতিটি পোস্ট ২-৩ লাইনের হবে।"
     ((242, 122, 534, 152), 2.5),   # "সত্যিকারের ছাড় না থাকলে "বিশেষ অফার""
     ((534, 122, 709, 152), 2.5),   # "বা ছাড়ের কথা লিখবে না।"
@@ -457,20 +460,20 @@ PROMPT_LINES = [
 # The product details of that prompt stay on screen for the whole scene, one field per line, so that
 # it is clear where the posts got the product, the price, the shop and the address from.
 # (box in chat_prompt.png pixels; the boxes are cut at the spaces between the fields.)
-INFO_BOXES = ((20, 70, 137, 100),      # "পণ্য: [handbag],"
-              (138, 70, 251, 100),     # "দাম: [100] টাকা,"
-              (253, 70, 449, 100),     # "দোকান: [Rohan bag house],"
-              (451, 70, 683, 100))     # "ঠিকানা: Muktagacha Mymensingh"
+INFO_BOXES = ((20, 70, 131, 100),      # "পণ্য: handbag,"
+              (131, 70, 237, 100),     # "দাম: 100 টাকা,"
+              (237, 70, 426, 100),     # "দোকান: Rohan bag house,"
+              (426, 70, 658, 100))     # "ঠিকানা: Muktagacha Mymensingh"
 INFO_ZOOM = 1.6
 INFO_Y, INFO_PITCH = 122, 51           # top of the first line, distance between lines (inside the card)
-INFO_T = 1.40                          # they appear as the composer folds away
+INFO_T = 1.07                          # they appear as the composer folds away
 SEND_BTN_BOX = (728, 165, 768, 205)                    # the blue send button inside chat_prompt.png
 SEND_BTN_SIZE = 56
 PROMPT_BOX = (30, 140, 970, 700)                       # the composer box inside the card
 LINE_X = 56                                            # left edge of the enlarged lines
 LINE_Y = (164, 247, 330, 413, 496, 579)                 # top of each enlarged line
-SEND_T = 1.05                                          # the send button is tapped
-GROW_T = 1.20                                          # the card grows into the list of posts
+SEND_T = 0.80                                          # the send button is tapped
+GROW_T = 0.93                                          # the card grows into the list of posts
 FOLD_DUR = 0.30                                        # ... while the composer folds away
 # The three posts are the AI's own answers to the prompt above, as they are in the user's
 # screenshots (Screenshot 2026-12-06 081736.png and 081746.png), re-typeset so that they can be
@@ -491,9 +494,10 @@ CARD_COL = (CYAN, LIME, CORAL)
 POST_X, POST_W = 30, 940                               # the post cards, inside the chat card
 HERO_Y, HERO_H = 337, 336                              # post 1 is shown large ...
 PREVIEW_Y, PREVIEW_H, PREVIEW_GAP = 717, 176, 16       # ... posts 2 and 3 as smaller previews below it
-HERO_T = 1.80                                          # when post 1 arrives
-MORE_T = 2.40                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
-PREVIEW_T = (2.60, 3.05)                               # when the two previews arrive ("তিনটি পোস্ট")
+HERO_T = 1.40                                          # when post 1 arrives
+MORE_T = 1.90                                          # "আরও ২টি পোস্ট তৈরি হয়েছে।": the other two need not be read
+PREVIEW_T = (2.05, 2.40)                               # when the two previews arrive ("তিনটি পোস্ট"); all three
+                                                       # then stay for 1.9 s (the reviewer asked for 1.5-2 s)
 POST_TEXT_X = 92                                       # left edge of the text in the large post
 SOFT = (214, 224, 234)
 SCREEN_CHIP = pill_sprite("AI চ্যাট: উদাহরণ", 40, CYAN, (14, 30, 46, 235), (46, 77, 91))
@@ -761,15 +765,18 @@ HOW_T = 2.85                           # ... and when the line about the costs t
 STEP_LABELS = ("বিজ্ঞাপন ছাড়া পোস্ট", "বুস্টের আগে বেশি অর্ডার", "১০০ টাকা বুস্ট")
 STEP_SIZE = 32
 STEP_T = (0.0, 0.4, PILL_T)                       # when each step lights up
-STEP_Y, STEP_GAP = 214, 12
+STEP_Y, STEP_GAP = 172, 12
 STEP_ON = [pill_sprite(s, STEP_SIZE, BG, LIME + (255,), None, pad_x=16, pad_y=8) for s in STEP_LABELS]
 STEP_OFF = [pill_sprite(s, STEP_SIZE, MUTED, (15, 29, 48, 235), (46, 77, 91), pad_x=16, pad_y=8) for s in STEP_LABELS]
 _arrow_mask = shaped_mask("→", 38)
 STEP_ARROW = Image.new("RGBA", _arrow_mask.size, (0, 0, 0, 0))
 STEP_ARROW.paste(Image.new("RGBA", _arrow_mask.size, MUTED + (255,)), (0, 0), _arrow_mask)
 STEP_ROW_W = sum(p.width for p in STEP_ON) + 2 * (STEP_ARROW.width + 2 * STEP_GAP)
-EXAMPLE_LABEL = text_sprite("উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়", 36, SOFT)[0]
-EXAMPLE_Y = 285                       # centre line of that label
+EXAMPLE_LABEL = text_sprite("উদাহরণ · নমুনা সংখ্যা, আসল হিসাব নয়", 34, SOFT)[0]
+EXAMPLE_Y = 240                       # centre line of that label
+# ... and that the three posts were compared over the same period (a comparison needs one)
+EXAMPLE_NOTE = text_sprite("তিনটি পোস্টের সমান সময়ের ফলাফল", 28, SOFT)[0]
+EXAMPLE_NOTE_Y = 291                  # centre line of that second line
 BUDGET_PILL = pill_sprite("মোট ১০০ টাকা বিজ্ঞাপনের বাজেট", 38, CYAN, (14, 30, 46, 235), (46, 77, 91))
 BUDGET_Y = 1172
 LEDGER_NOTE = text_sprite("প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ বাদ দেওয়ার আগে", 30, SOFT)[0]
@@ -825,7 +832,7 @@ SIGN_SPRITES = [text_sprite(s, 48, MUTED)[0] for s in LEDGER_SIGNS]
 
 
 def scene_boost(t, shots):
-    """“যে পোস্টে বেশি অর্ডার আসে এবং খরচ বাদেও লাভ থাকে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
+    """“যে পোস্টে বেশি অর্ডার আসে এবং বিক্রির টাকায় বিজ্ঞাপন চলে, ১০০ টাকা শুধু সেটিতেই বুস্ট করতাম।”
     - the three posts with their answers (sample numbers), the one with the most orders is picked,
     a sample calculation shows what is left before the costs that are not counted, and the 100 taka
     goes to that post only."""
@@ -843,6 +850,7 @@ def scene_boost(t, shots):
             put(img, STEP_ARROW, sx + STEP_GAP + STEP_ARROW.width / 2, STEP_Y)
             sx += STEP_ARROW.width + 2 * STEP_GAP
     put(img, EXAMPLE_LABEL, W / 2, EXAMPLE_Y)
+    put(img, EXAMPLE_NOTE, W / 2, EXAMPLE_NOTE_Y)
 
     for i in range(3):                             # the three posts, with their answers
         y = ROW_Y[i]
