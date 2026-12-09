@@ -84,7 +84,7 @@ SOFT = (214, 224, 234)                 # white at medium brightness, for text th
 EDGE = (46, 77, 91)                    # hairlines and quiet outlines
 CAPTION_SIZE, CAPTION_CY = 46, 1345    # the voice line sits under the scene, inside the safe area
 CAPTION_CY_SPEND = 1335                # the wallet is short: its caption sits closer to it
-CAPTION_CY_SCREEN = 1432               # the chat panel is as tall as the safe area allows
+CAPTION_CY_SCREEN = 1445               # the chat panel is as tall as the safe area allows (the previews are two lines now)
 CAPTION_CY_SCENE = {"spend": CAPTION_CY_SPEND, "screen": CAPTION_CY_SCREEN}
 # YouTube Shorts covers the top ~10% and the bottom ~20% of the frame with its own interface, so
 # everything that matters stays between y = 190 and y = 1500.
@@ -627,9 +627,9 @@ TYPE_LINES = [(BUBBLE_KEY_LINES[0], BUBBLE_SIZE, WHITE, "bold", 0.04, 0.40),
               (BUBBLE_ROWS[2], BUBBLE_SIZE, (236, 236, 236), "semibold", 1.02, 1.22)]
 SEND_T, MORPH_DUR = 1.30, 0.34                           # the prompt is sent ...
 POST_T = (1.74, 2.34, 2.94)                              # ... and the three posts arrive one by one
-ROW_H = 46
-REQ_Y = BUBBLE_Y + BUBBLE_H + 6
-POST_GAP = 6
+ROW_H = 42
+REQ_Y = BUBBLE_Y + BUBBLE_H + 4
+POST_GAP = 4
 # What to look for in every post. This is the video's own note, not a line of the prompt: the
 # screenshot's prompt does not contain it, and nothing is added to the user's words.
 ROW_LABEL = "প্রতিটি পোস্টে:"
@@ -637,9 +637,11 @@ ROW_ITEMS = ("পণ্যের নাম", "দাম", "দোকানের
 PHOTO_W, PHOTO_IMG_H = 400, 281                          # the product photo of post 1 ...
 PHOTO_LABEL_H = 44                                       # ... and the small strip on it that labels the example
 PHOTO_LABEL = "উদাহরণ ছবি · আসল পণ্য নয়"               # the note on the example photo
-PREV_GAP = 6
-PREV_SIZE, PREV_META_SIZE, PREV_PAD = 38, 30, 12         # posts 2 and 3: the headline at 38 px, then the price and the address at 30 px
-PREV_HEAD_H, PREV_META_GAP = 50, 6                       # the headline row, and the space under it
+PREV_GAP = 4
+PREV_SIZE, PREV_PAD, PREV_PITCH = 44, 10, 60             # posts 2 and 3: the hook at 44 px, in two lines
+PREV_LABEL_SIZE = 30                                     # the label that says this is the hook of the post
+PREV_X0 = PREV_PAD + 44 + 14                             # the text starts after the post's number
+HOOK_LABELS = {2: "পোস্ট ২-এর হুক", 3: "পোস্ট ৩-এর হুক"}
 # The three posts are the AI's own answers to that prompt, as they are in the user's screenshots
 # (Screenshot 2026-12-06 081736.png and 081746.png). The one exception is the call to action in
 # post 2: "অর্ডার করতে ইনবক্স করুন।" is not in the AI's answer; the reviewer asked for it and the
@@ -752,29 +754,51 @@ def make_post1(product, real):
     return s
 
 
+def _hook_lines(n, label_w):
+    """The hook of post n in two lines; the first leaves room for the label at the top right."""
+    head = POSTS[n - 1][0]
+    room = INNER_W - PREV_X0 - PREV_PAD - label_w - 14
+    first = ""
+    for word in head.split(" "):
+        trial = f"{first} {word}".strip()
+        if first and measure(trial, PREV_SIZE, "bold")[0] > room:
+            break
+        first = trial
+    return [first, head[len(first):].strip()]
+
+
+def _hook_block(lines):
+    """(height of the two lines, first baseline, second baseline, height of the first line), on the ink."""
+    base = baseline_in_mask(PREV_SIZE)
+    _, (_l, top1, _r, bottom1) = ink_text(lines[0], PREV_SIZE, "bold")
+    _, (_l, _t, _r, bottom2) = ink_text(lines[1], PREV_SIZE, "bold")
+    first = base - top1                              # the first baseline, under the top of its ink
+    return first + PREV_PITCH + (bottom2 - base), first, first + PREV_PITCH, bottom1 - top1
+
+
+HOOK_PILLS = {n: pill_sprite(text, PREV_LABEL_SIZE, CYAN, (14, 30, 46, 245), EDGE, pad_x=14, pad_y=6, weight="semibold")
+              for n, text in HOOK_LABELS.items()}
+HOOK_LINES = {n: _hook_lines(n, HOOK_PILLS[n].width) for n in HOOK_LABELS}
+HOOK_BLOCKS = {n: _hook_block(HOOK_LINES[n]) for n in HOOK_LABELS}
+PREV_BLOCK_H = round(max(block[0] for block in HOOK_BLOCKS.values()))
+
+
 def make_preview(n):
-    """Post 2 or 3 as a brief preview, in two lines: its number and its headline (the hook), then
-    its price and the shop's address - the AI's own words, at a size that reads on a phone.
-    (The sixteenth review: with the headline alone, the two posts looked as if the price and the
-    address were missing from the AI's answer.)"""
-    head, price, addr = POSTS[n - 1]
-    first = price.split("। ", 1)                              # the first sentence of the price line
-    price = first[0] + "।" if len(first) > 1 else price
-    x0 = PREV_PAD + 44 + 14
-    size = text_fit(head, INNER_W - x0 - PREV_PAD, PREV_SIZE, "bold")
-    ink_h = measure(head, size, "bold")[1]
-    head_h = max(PREV_HEAD_H, ink_h)                          # the two previews are the same height
-    _mask, (_l, meta_top, _r, meta_bottom) = ink_text(addr, PREV_META_SIZE, "semibold")
-    above = baseline_in_mask(PREV_META_SIZE) - meta_top       # the tallest part of the second line above its baseline
-    h = PREV_PAD * 2 + head_h + PREV_META_GAP + (meta_bottom - meta_top)
+    """Post 2 or 3 as a brief preview: its number, the hook (the AI's own headline) in two lines at
+    44 px, and a label that says this is the hook of the post. (Review of the seventeenth pass:
+    with the price and the address under the headline, the two posts were too small to read on a
+    phone; the main point of a small post is its hook. The price and the address are in post 1
+    and in the prompt.)"""
+    lines, pill = HOOK_LINES[n], HOOK_PILLS[n]
+    block_h, base1, base2, first_h = HOOK_BLOCKS[n]
+    h = PREV_PAD * 2 + PREV_BLOCK_H
     s = Image.new("RGBA", (INNER_W, h), (0, 0, 0, 0))
     ImageDraw.Draw(s).rounded_rectangle((0, 0, INNER_W - 1, h - 1), radius=24, fill=POST_BG + (255,))
-    s.alpha_composite(badge_sprite(n), (PREV_PAD, PREV_PAD + (head_h - 44) // 2))
-    draw_text_left(s, head, x0, PREV_PAD + (head_h - ink_h) // 2, size, WHITE, INNER_W - x0 - PREV_PAD, "bold")
-    base = PREV_PAD + head_h + PREV_META_GAP + above
-    x = draw_run(s, price, x0, base, PREV_META_SIZE, LIME, "bold")
-    x = draw_run(s, "·", x + 12, base, PREV_META_SIZE, MUTED, "bold") + 12
-    draw_run(s, addr, x, base, PREV_META_SIZE, SOFT, "semibold")
+    top = PREV_PAD + (PREV_BLOCK_H - round(block_h)) // 2   # both previews are the same height
+    s.alpha_composite(badge_sprite(n), (PREV_PAD, top + (first_h - 44) // 2))      # the number, on the first line
+    draw_run(s, lines[0], PREV_X0, top + base1, PREV_SIZE, WHITE, "bold")
+    draw_run(s, lines[1], PREV_X0, top + base2, PREV_SIZE, WHITE, "bold")
+    s.alpha_composite(pill, (INNER_W - PREV_PAD - pill.width, top + (first_h - pill.height) // 2))
     return s
 
 
@@ -820,9 +844,9 @@ def post_photo(product, real):
 
 SEND_BTN = make_send_button()
 BUBBLE, BUBBLE_FACTS = make_bubble()
-POST2, POST3 = make_preview(2), make_preview(3)    # posts 2 and 3: the number and the headline, one line each
+POST2, POST3 = make_preview(2), make_preview(3)    # posts 2 and 3: the number, the hook in two lines, and the label
 PREV_Y3 = POST2.height + PREV_GAP                  # post 3 sits under post 2
-POST_Y0 = REQ_Y + ROW_H + 6                        # post 1 in detail ...
+POST_Y0 = REQ_Y + ROW_H + 4                        # post 1 in detail ...
 _POST_SPRITES = {}
 
 
@@ -883,7 +907,7 @@ def scene_screen(t, shots):
     """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the chat panel is on screen from the
     first frame, with the prompt being typed in its composer; the prompt is sent and stays on
     screen with the product, the price, the shop and the address. Post 1 then arrives in detail
-    and posts 2 and 3 as two one-line previews under it."""
+    and posts 2 and 3 as two previews of their hook under it."""
     product, real = shots
     img = background(t, "plain")
     km = ease_io((t - SEND_T) / MORPH_DUR)                 # the composer card becomes the prompt bubble
@@ -977,7 +1001,9 @@ GROW_DUR = 0.50
 # Line 4 starts VOICE_T into the scene: "যে পোস্টে বেশি অর্ডার আসে" ends at 1.22 s, "এবং প্রাথমিক
 # হিসাবেও লাভের সুযোগ থাকে" runs 1.42-3.60 s, "১০০ টাকা শুধু সেটিতেই বুস্ট করতাম" 3.80-5.84 s.
 SEL_T = VOICE_T["boost"] + 0.95        # step 2: post 1 is picked, it has the most orders
-CALC_T = VOICE_T["boost"] + 1.85       # step 3: the chart leaves, the sample calculation takes its place
+SEL_FADE = 0.50                        # its frame comes in slowly, so that the pick can be followed (seventeenth review)
+CHECK_T, CHECK_DUR = SEL_T + 0.25, 0.50   # ... and its check mark pops a moment later
+CALC_T = VOICE_T["boost"] + 2.45       # step 3: the chart leaves (seventeenth review: it is held 0.6 s longer), the sample calculation takes its place
 TERM_T = tuple(CALC_T + d for d in (0.30, 0.62, 0.94))          # ... its three amounts, one by one
 NOTE_T = VOICE_T["boost"] + 3.85       # the 100 taka is marked as the voice says "১০০ টাকা"
 REST_T = VOICE_T["boost"] + 4.45       # ... then what is left
@@ -1104,7 +1130,7 @@ GROUP_LABELS = [text_sprite(f"পোস্ট {bn(i + 1)}", 46, WHITE, "bold", s
 def chart_layer(t):
     """The three posts with their results: two bars each, the numbers and the post's name."""
     layer, d = new_layer()
-    sel = smooth((t - SEL_T) / 0.3)                      # step 2: post 1 is picked
+    sel = smooth((t - SEL_T) / SEL_FADE)                 # step 2: post 1 is picked
     d.line((PLOT_L, BASE_Y, PLOT_R, BASE_Y), fill=(70, 96, 118, 255), width=3)          # the axis
     for val in (5, 10):                                                                   # two grid lines
         y = BASE_Y - BAR_MAX_H * val / 10
@@ -1134,7 +1160,7 @@ def chart_layer(t):
         x0, x1 = GROUP_CX[0] - 150, GROUP_CX[0] + 150
         y0, y1 = BASE_Y - BAR_MAX_H - 96, BASE_Y + 20 + GROUP_LABELS[0].height + 18
         d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * FRAME_ALPHA * sel),), width=2)
-        r = 24 * min(pop((t - SEL_T - 0.15) / 0.3), 1.1)   # the check mark stays, as a ring with a tick (no bright disc)
+        r = 24 * min(pop((t - CHECK_T) / CHECK_DUR), 1.1)   # the check mark stays, as a ring with a tick (no bright disc)
         if r > 2:
             cx, cy = x1 - 4, y0 + 4
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=BG + (255,), outline=LIME + (255,), width=3)

@@ -85,10 +85,12 @@ scene.
   but the user's screenshot does not contain it, and nothing is added to the user's words. The
   three posts arrive one by one: post 1 in detail (the product photo on the left, the headline
   and the price on the right, the shop's address in a bar under them), then posts 2 and 3 as two
-  brief previews under it, two lines each: the post's number and its headline, then its price
-  and the shop's address, in the AI's own words (seventeenth pass: with the headline alone the
-  two posts looked as if the price and the address were missing from the AI's answer; the whole
-  text of the two posts, set small beside each other, could not be read on a phone).
+  brief previews under it: the post's number and its hook, the AI's own headline, in two lines at
+  44 px, with a small label "পোস্ট ২-এর হুক" / "পোস্ট ৩-এর হুক" (eighteenth pass, after the review
+  of the seventeenth: the headline at 38 px with the price and the address at 30 px under it was
+  too small to read on a phone, and there was no room to make it larger in one line; the row
+  above the posts still says that every post carries the product, the price, the shop and the
+  address).
   The whole prompt is set at 56 px, in five lines (sixteenth pass: 41 and 44 px were still too
   small for the product, the price, the shop and the address). The chat panel is a quiet navy
   card and the prompt a plain dark card, neither outlined (seventeenth pass: the grey panel on
@@ -130,7 +132,10 @@ scene.
   "২ · সবচেয়ে বেশি অর্ডার" (post 1 gets a quiet lime frame and a check mark; the three posts
   otherwise look alike, thirteenth review; the fourteenth review asked for a weaker highlight, so
   the frame is 2 px and the check mark is a ring with a tick, not a bright disc; the fifteenth
-  review found the frame still a little too strong, so it is drawn at 42 % opacity) and
+  review found the frame still a little too strong, so it is drawn at 42 % opacity; the review
+  of the seventeenth pass asked for the pick to be shown more slowly, so the frame now fades in
+  over 0.5 s, the check mark pops 0.25 s later over 0.5 s, and the chart stays for another
+  0.6 s, 2.75 s in all) and
   "৩ · ১০০ টাকা বুস্টের হিসাব" (the chart leaves and the sample calculation takes its place, with
   the 100-taka note on the chip). The calculation shows four labelled numbers, one after the
   other: "অর্ডারের মূল্য ৳৫০০", "পণ্যের খরচ −৳২৫০", "বিজ্ঞাপন −৳১০০" and "অবশিষ্ট ৳১৫০";
