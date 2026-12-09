@@ -74,19 +74,22 @@ scene.
   the wallet's mouth, pauses there so that it is seen going in, slips inside, and the wallet
   closes: "সঞ্চয়" (fourteenth review: the card used to slide behind the wallet at full size). The
   caption sits close under the wallet.
-- The screen scene is a chat. The prompt is typed in a compact card (larger while it is being
-  typed), sent with a tap, and moves up into the chat panel, which is only as tall as what is in
-  it. Each fact in the prompt is underlined when the post that uses it arrives. A row under the
-  prompt lists what every post contains, "প্রতিটি পোস্টে: পণ্যের নাম · দাম · দোকানের নাম · ঠিকানা",
-  and counts the posts made so far (১/৩ … ৩/৩). That row is the video's own note, not a line of the
-  prompt: the twelfth review asked for the line "প্রতিটি পোস্টে পণ্যের নাম, দাম, দোকানের নাম ও
-  ঠিকানা থাকতে হবে।" in the prompt, but the user's screenshot does not contain it, and nothing is
-  added to the user's words. The three posts arrive one by one: post 1 in detail (the product
-  photo on the left, the headline and the price on the right, the shop's address in a bar under
-  them), then posts 2 and 3 as two small previews beside each other (fourteenth review: three
-  full posts flashed by too fast to read). The prompt is set in larger type than before (41 and
-  44 px, in three lines), and the chat panel has no outline. No mouse cursor is drawn anywhere; a
-  tap is a small ring.
+- The screen scene is a chat. The chat panel is on screen from the first frame of the scene, with
+  the voice (sixteenth pass: it used to appear only after the prompt had been sent, 1.4 s into
+  the scene). The prompt is typed in the composer at the bottom of the panel, sent
+  with a tap, and moves up to the top of the panel, where it stays. Each fact in the prompt is
+  underlined when the post that uses it arrives. A row under the prompt lists what every post
+  contains, "প্রতিটি পোস্টে: পণ্যের নাম · দাম · দোকানের নাম · ঠিকানা", and counts the posts made so
+  far (১/৩ … ৩/৩). That row is the video's own note, not a line of the prompt: the twelfth review
+  asked for the line "প্রতিটি পোস্টে পণ্যের নাম, দাম, দোকানের নাম ও ঠিকানা থাকতে হবে।" in the prompt,
+  but the user's screenshot does not contain it, and nothing is added to the user's words. The
+  three posts arrive one by one: post 1 in detail (the product photo on the left, the headline
+  and the price on the right, the shop's address in a bar under them), then posts 2 and 3 as two
+  brief previews under it, one line each: the post's number and its headline (sixteenth pass:
+  the whole text of the two posts, set small beside each other, could not be read on a phone).
+  The whole prompt is set at 56 px, in five lines (sixteenth pass: 41 and 44 px were still too
+  small for the product, the price, the shop and the address), and the chat panel has no outline.
+  No mouse cursor is drawn anywhere; a tap is a small ring.
 - The text is one family in two weights, Hind Siliguri SemiBold and Bold (`type_bn.py`,
   `assets/HindSiliguri-*.ttf`, SIL OFL 1.1 in `assets/OFL-HindSiliguri.txt`). SemiBold is used for
   the large display text and for running text, Bold for numbers, chips and the headlines of the
@@ -120,16 +123,19 @@ scene.
 - The boost scene is read in three steps, one after the other, and only the current step is on
   screen; a chip names it: "১ · পোস্ট প্রকাশ ও ফলাফল" (the posts go out one by one and their inbox
   and confirmed-order bars rise from the baseline, each number a fixed gap above its bar),
-  "২ · সবচেয়ে বেশি অর্ডার" (post 1 gets a thin lime frame and a check mark; the three posts
+  "২ · সবচেয়ে বেশি অর্ডার" (post 1 gets a quiet lime frame and a check mark; the three posts
   otherwise look alike, thirteenth review; the fourteenth review asked for a weaker highlight, so
-  the frame is 2 px and the check mark is a ring with a tick, not a bright disc) and
+  the frame is 2 px and the check mark is a ring with a tick, not a bright disc; the fifteenth
+  review found the frame still a little too strong, so it is drawn at 42 % opacity) and
   "৩ · ১০০ টাকা বুস্টের হিসাব" (the chart leaves and the sample calculation takes its place, with
   the 100-taka note on the chip). The calculation shows four labelled numbers, one after the
   other: "অর্ডারের মূল্য ৳৫০০", "পণ্যের খরচ −৳২৫০", "বিজ্ঞাপন −৳১০০" and "অবশিষ্ট ৳১৫০";
   the 100 taka is marked with the note when the voice says it. The card starts with its title
   and grows by one row every time a number arrives (thirteenth review); its lower edge has
   finished moving before the new row starts to appear, so no row is ever drawn outside the card
-  (fifteenth pass: the "অবশিষ্ট" strip showed below the edge for a few frames).
+  (fifteenth pass: the "অবশিষ্ট" strip showed below the edge for a few frames). The legend
+  ("ইনবক্স", "নিশ্চিত অর্ডার") and the tag "উদাহরণ · নমুনা সংখ্যা" are set at 40 and 38 px
+  (sixteenth pass: 30 and 34 px were too small on a phone).
 - The inbox, order and ledger figures are sample numbers and are labelled "উদাহরণ · নমুনা সংখ্যা".
   The orders are the ones that came before any boost, so the ledger is not a result of the boost:
   it is titled "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ", shows under each label where the number comes
@@ -137,11 +143,16 @@ scene.
   "অবশিষ্ট", not profit. Its first number is the potential value of the confirmed orders, not
   money already taken (an order can still be cancelled), and the note under it says so: "অর্ডার
   বাতিল, প্যাকেজিং ও ডেলিভারির খরচ এখনো বাদ দেওয়া হয়নি।" (the thirteenth review's wording; the
-  title above already says "নমুনা হিসাব"). That note is set at 46 px, larger than before, and the
-  caption sits close under the card (fourteenth review).
+  title above already says "নমুনা হিসাব"). That note is set at 54 px in two lines, larger than the
+  rows above it (sixteenth pass: 46 px was still too small), and the voice line rides on the
+  card's lower edge while the card grows, 28-35 px under it, so the space between the card and the
+  caption is never empty (sixteenth pass: the caption used to stay at the bottom of the frame,
+  up to 800 px under the card while it was growing and 98 px under it at the end).
 - The closing question is spoken in full and shown in full, "ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা
   পেলে তুমি কী করতে? কমেন্টে বলো।" It appears in three steps with the voice (fourteenth review):
-  "ডিজিটাল মার্কেটিংয়ের জন্য", then "১০০ টাকা পেলে তুমি কী করতে?", then the comment button, which
+  "ডিজিটাল মার্কেটিংয়ের জন্য", then "১০০ টাকা পেলে তুমি কী করতে?" (sixteenth pass: it comes 0.47 s
+  before the voice reaches it, with a small pop, so that the whole question is on screen sooner
+  and long before the button), then the comment button, which
   is tapped on "কমেন্টে বলো" and whose three dots take turns while it breathes, so the card never
   stands still (twelfth review). The question pulses once when the voice reaches "কী করতে?"
   (fifteenth pass: the step from the question to the button was the longest time the picture

@@ -14,7 +14,7 @@ Usage:
 Everything is 1080x1920, 30 fps, H.264 at 8 Mbps (YouTube's recommended upload bitrate for 1080p30),
 no audio; the voice is mixed by mix_100taka_tts.py.
 
-What the viewer sees (fifteenth pass, fourteenth review):
+What the viewer sees (sixteenth pass, fifteenth review):
 
 * Three colours on dark navy throughout: lime for what matters, cyan for the second voice, white
   for text. No other accent colour is used, and a border is drawn only where it carries meaning.
@@ -24,18 +24,23 @@ What the viewer sees (fifteenth pass, fourteenth review):
   "১০০". Then the question, and the three options one after the other.
 * Spend: the boost button is crossed out, the wallet opens, the card shrinks as it goes down to
   the wallet's mouth and slips inside, and the wallet closes.
-* Screen: the prompt is typed in a card at the bottom of the empty chat and sent; it flies up into
-  the chat panel and stays on screen with the product, the price, the shop and the address, in
-  type that can be read on a phone. A row under it lists what every post contains and counts the
-  posts made so far; that row is the video's own note, not a line of the prompt. Post 1 then
-  arrives in detail - the product photo, the headline, the price and the shop's address - and
-  posts 2 and 3 follow as two small previews beside each other.
+* Screen: the chat panel is on screen from the first frame, with the prompt being typed in its
+  composer at the bottom (the voice starts 0.05 s into the scene, and the panel must not come
+  later than the words). The prompt is set at 56 px, so that the product, the price, the shop and
+  the address can be read on a phone; it is sent, flies up into the panel and stays there. A row
+  under it lists what every post contains and counts the posts made so far; that row is the
+  video's own note, not a line of the prompt. Post 1 then arrives in detail - the product photo,
+  the headline, the price and the shop's address - and posts 2 and 3 follow as two brief
+  previews, one line each: the post's number and its headline.
 * Boost: first the three posts go out one by one and their results rise as bars, then post 1 is
-  picked (a thin lime frame and a check mark; the three posts look alike), then the chart leaves
+  picked (a quiet lime frame and a check mark; the three posts look alike), then the chart leaves
   and a sample calculation takes its place: its card starts with the title and grows by one row
-  every time a number arrives.
+  every time a number arrives. The voice line rides on the card's lower edge while the card
+  grows, so the space between them is never empty. The legend and the sample tag are set at 40
+  and 38 px.
 * Ask: the question appears in three steps with the voice - what the money is for, the question
-  itself, then the comment button - and the picture holds for 1.1 s after the voice has finished.
+  itself (a small pop), then the comment button - and the picture holds for 1.1 s after the voice
+  has finished.
 
 The text is one family in two weights (type_bn.py): Hind Siliguri SemiBold for the large display
 text and for running text, Bold for numbers, chips and the headlines of the posts. The prompt and the three posts are the user's own AI-chat text
@@ -76,7 +81,7 @@ SOFT = (214, 224, 234)                 # white at medium brightness, for text th
 EDGE = (46, 77, 91)                    # hairlines and quiet outlines
 CAPTION_SIZE, CAPTION_CY = 46, 1345    # the voice line sits under the scene, inside the safe area
 CAPTION_CY_SPEND = 1335                # the wallet is short: its caption sits closer to it
-CAPTION_CY_SCREEN = 1305               # the chat panel ends higher than the other scenes
+CAPTION_CY_SCREEN = 1392               # the chat panel is now as tall as the frame allows
 CAPTION_CY_SCENE = {"spend": CAPTION_CY_SPEND, "screen": CAPTION_CY_SCREEN}
 # YouTube Shorts covers the top ~10% and the bottom ~20% of the frame with its own interface, so
 # everything that matters stays between y = 190 and y = 1500.
@@ -588,7 +593,8 @@ POST_BG = (24, 24, 27)
 # ("প্রতিটি পোস্ট ২-৩ লাইনের হবে। ...") is not shown.
 PROMPT_KEY = "আমার দোকানের জন্য তিনটি ফেসবুক পোস্ট লিখে দাও।"
 # The same words in the prompt bubble: three lines, cut into the facts the posts are built from, so
-# that they can be set large enough to be read on a phone (fourteenth review). The shop's name is
+# that they can be set large enough to be read on a phone (fourteenth review; the fifteenth review
+# found 41/44 px still too small, so the whole prompt is now 56 px). The shop's name is
 # written "Rohan Bag House" here as well, the spelling the posts use; the screenshot has
 # "Rohan bag house" and the review asked for one spelling.
 # (text, the post that uses it or None, a space after it)
@@ -598,23 +604,29 @@ BUBBLE_SEGMENTS = (
     (("ঠিকানা: Muktagacha Mymensingh", 2, False),),
 )
 BUBBLE_ROWS = tuple("".join(text + (" " if space else "") for text, _, space in row) for row in BUBBLE_SEGMENTS)
-BUBBLE_Y = 14
-BUBBLE_KEY_SIZE = text_fit(PROMPT_KEY, INNER_W - 56, 42, "bold")
-BUBBLE_INFO_SIZE = 44
-BUBBLE_LINE = 1.45                                       # line height of the fact lines, in em
-BUBBLE_H = round(20 + baseline_in_mask(BUBBLE_KEY_SIZE) + 16 + len(BUBBLE_SEGMENTS) * BUBBLE_LINE * BUBBLE_INFO_SIZE + 20)
+# One size for the whole prompt: the request in two lines, the facts in three.
+BUBBLE_SIZE = 56
+BUBBLE_KEY_LINES = tuple(wrap_text(PROMPT_KEY, BUBBLE_SIZE, "bold", INNER_W - 56))
+BUBBLE_PAD = 20
+BUBBLE_KEY_PITCH = 76                                    # between the two lines of the request
+BUBBLE_KEY_GAP = 14                                      # extra space between the request and the facts
+BUBBLE_LINE = 1.50                                       # line height of the fact lines, in em
+FACT_UL = 19                                             # the line under a fact, below its baseline: clear of the letters above and below
+BUBBLE_H = round(BUBBLE_PAD + baseline_in_mask(BUBBLE_SIZE) + BUBBLE_KEY_PITCH + BUBBLE_KEY_GAP
+                 + len(BUBBLE_SEGMENTS) * BUBBLE_LINE * BUBBLE_SIZE + BUBBLE_PAD + FACT_UL + 6)
+BUBBLE_Y = 10
 COMP_EXTRA = 112                                         # room for the send button under the typed prompt
 COMP_H = BUBBLE_H + COMP_EXTRA
-COMP_CY, COMP_SCALE = 985, 1.10                          # the composer card, while the prompt is typed
-TYPE_LINES = [(PROMPT_KEY, BUBBLE_KEY_SIZE, WHITE, "bold", 0.10, 0.56),
-              (BUBBLE_ROWS[0], BUBBLE_INFO_SIZE, (236, 236, 236), "semibold", 0.58, 0.84),
-              (BUBBLE_ROWS[1], BUBBLE_INFO_SIZE, (236, 236, 236), "semibold", 0.86, 1.04),
-              (BUBBLE_ROWS[2], BUBBLE_INFO_SIZE, (236, 236, 236), "semibold", 1.06, 1.26)]
+TYPE_LINES = [(BUBBLE_KEY_LINES[0], BUBBLE_SIZE, WHITE, "bold", 0.04, 0.40),
+              (BUBBLE_KEY_LINES[1], BUBBLE_SIZE, WHITE, "bold", 0.40, 0.52),
+              (BUBBLE_ROWS[0], BUBBLE_SIZE, (236, 236, 236), "semibold", 0.54, 0.80),
+              (BUBBLE_ROWS[1], BUBBLE_SIZE, (236, 236, 236), "semibold", 0.82, 1.00),
+              (BUBBLE_ROWS[2], BUBBLE_SIZE, (236, 236, 236), "semibold", 1.02, 1.22)]
 SEND_T, MORPH_DUR = 1.30, 0.34                           # the prompt is sent ...
 POST_T = (1.74, 2.34, 2.94)                              # ... and the three posts arrive one by one
 ROW_H = 46
-REQ_Y = BUBBLE_Y + BUBBLE_H + 10
-POST_GAP = 10
+REQ_Y = BUBBLE_Y + BUBBLE_H + 8
+POST_GAP = 8
 # What to look for in every post. This is the video's own note, not a line of the prompt: the
 # screenshot's prompt does not contain it, and nothing is added to the user's words.
 ROW_LABEL = "প্রতিটি পোস্টে:"
@@ -622,8 +634,8 @@ ROW_ITEMS = ("পণ্যের নাম", "দাম", "দোকানের
 PHOTO_W, PHOTO_IMG_H = 400, 281                          # the product photo of post 1 ...
 PHOTO_LABEL_H = 44                                       # ... and the small strip on it that labels the example
 PHOTO_LABEL = "উদাহরণ ছবি · আসল পণ্য নয়"               # the note on the example photo
-PREV_GAP = 12
-PREV_W = (INNER_W - PREV_GAP) // 2                       # posts 2 and 3: two small previews side by side
+PREV_GAP = 8
+PREV_SIZE, PREV_PAD = 38, 12                             # posts 2 and 3: one line each, the headline, at a size that reads on a phone
 # The three posts are the AI's own answers to that prompt, as they are in the user's screenshots
 # (Screenshot 2026-12-06 081736.png and 081746.png). The one exception is the call to action in
 # post 2: "অর্ডার করতে ইনবক্স করুন।" is not in the AI's answer; the reviewer asked for it and the
@@ -673,19 +685,20 @@ def make_bubble():
     s = Image.new("RGBA", (INNER_W, BUBBLE_H), (0, 0, 0, 0))
     ImageDraw.Draw(s).rounded_rectangle((0, 0, INNER_W - 1, BUBBLE_H - 1), radius=24, fill=(18, 18, 18, 255),
                                         outline=EDGE + (255,), width=2)   # a quiet hairline: the prompt is filed
-    base = 20 + baseline_in_mask(BUBBLE_KEY_SIZE)
-    draw_run(s, PROMPT_KEY, 28, base, BUBBLE_KEY_SIZE, WHITE, "bold")
-    base += 16 + BUBBLE_LINE * BUBBLE_INFO_SIZE
+    base = BUBBLE_PAD + baseline_in_mask(BUBBLE_SIZE)
+    for i, line in enumerate(BUBBLE_KEY_LINES):
+        draw_run(s, line, 28, base, BUBBLE_SIZE, WHITE, "bold")
+        base += BUBBLE_KEY_PITCH if i == 0 else BUBBLE_KEY_GAP + BUBBLE_LINE * BUBBLE_SIZE
     facts = []
     for row in BUBBLE_SEGMENTS:
         x = 28
         for text, post, space in row:
             x0 = x
-            x = draw_run(s, text, x, base, BUBBLE_INFO_SIZE, WHITE if post is not None else SOFT, "semibold")
+            x = draw_run(s, text, x, base, BUBBLE_SIZE, WHITE if post is not None else SOFT, "semibold")
             if post is not None:
                 facts.append((x0, x, base, post))
-            x += round(BUBBLE_INFO_SIZE * 0.26) if space else 3
-        base += BUBBLE_LINE * BUBBLE_INFO_SIZE
+            x += round(BUBBLE_SIZE * 0.26) if space else 3
+        base += BUBBLE_LINE * BUBBLE_SIZE
     return s, facts
 
 
@@ -737,37 +750,18 @@ def make_post1(product, real):
 
 
 def make_preview(n):
-    """Post 2 or 3 as a small preview: its number, its headline, its price and the shop's address
-    (the words of the AI's answer, in smaller type). The card is as tall as its text needs."""
-    head, price, addr = POSTS[n - 1]
-    pad = 16
-    x0 = pad + 44 + 12
-    col = PREV_W - x0 - pad
-    head_lines = wrap_text(head, 30, "bold", col)
-    parts = price.split("। ", 1)                           # the two sentences of post 2 stay on separate lines
-    price_lines = wrap_text(parts[0] + "।", 28, "bold", PREV_W - 2 * pad)
-    if len(parts) > 1:
-        price_lines += wrap_text(parts[1], 28, "bold", PREV_W - 2 * pad)
-    addr_size = text_fit(addr, PREV_W - 2 * pad, 24, "semibold")
-    y = pad
-    for line in head_lines:
-        y += measure(line, 30, "bold")[1] + 6
-    y = max(y, pad + 44) + 6
-    for line in price_lines:
-        y += measure(line, 28, "bold")[1] + 6
-    y += 4 + measure(addr, addr_size, "semibold")[1]
-    h = y + pad
-    s = Image.new("RGBA", (PREV_W, h), (0, 0, 0, 0))
-    ImageDraw.Draw(s).rounded_rectangle((0, 0, PREV_W - 1, h - 1), radius=24, fill=POST_BG + (255,))
-    s.alpha_composite(badge_sprite(n), (pad, pad))
-    y = pad
-    for line in head_lines:
-        y += draw_text_left(s, line, x0, y, 30, WHITE, col, "bold")[1] + 6
-    y = max(y, pad + 44) + 6
-    for line in price_lines:
-        y += draw_text_left(s, line, pad, y, 28, LIME, PREV_W - 2 * pad, "bold")[1] + 6
-    y += 4
-    draw_text_left(s, addr, pad, y, addr_size, SOFT, PREV_W - 2 * pad, "semibold")
+    """Post 2 or 3 as a brief preview: its number and its headline, in one line of type that can be
+    read on a phone. (The fifteenth review: the whole text of the two posts, set small beside each
+    other, could not be read on a phone; the price and the address are already in post 1.)"""
+    head = POSTS[n - 1][0]
+    x0 = PREV_PAD + 44 + 14
+    size = text_fit(head, INNER_W - x0 - PREV_PAD, PREV_SIZE, "bold")
+    ink_h = measure(head, size, "bold")[1]
+    h = PREV_PAD * 2 + 50                                     # the two previews are the same height
+    s = Image.new("RGBA", (INNER_W, h), (0, 0, 0, 0))
+    ImageDraw.Draw(s).rounded_rectangle((0, 0, INNER_W - 1, h - 1), radius=24, fill=POST_BG + (255,))
+    s.alpha_composite(badge_sprite(n), (PREV_PAD, (h - 44) // 2))
+    draw_text_left(s, head, x0, (h - ink_h) // 2, size, WHITE, INNER_W - x0 - PREV_PAD, "bold")
     return s
 
 
@@ -813,17 +807,24 @@ def post_photo(product, real):
 
 SEND_BTN = make_send_button()
 BUBBLE, BUBBLE_FACTS = make_bubble()
-POST2, POST3 = make_preview(2), make_preview(3)    # posts 2 and 3 are as tall as their text needs
-PREV_H = max(POST2.height, POST3.height)
-POST_Y0 = REQ_Y + ROW_H + 8                        # post 1 in detail ...
-PANEL_H0 = POST_Y0                                 # the panel with the prompt and the note, before the posts
+POST2, POST3 = make_preview(2), make_preview(3)    # posts 2 and 3: the number and the headline, one line each
+PREV_Y3 = POST2.height + PREV_GAP                  # post 3 sits under post 2
+POST_Y0 = REQ_Y + ROW_H + 6                        # post 1 in detail ...
 _POST_SPRITES = {}
+
+
+def screen_metrics(post1):
+    """(y of post 1, y of the previews, height of the chat panel). The panel is the same from the
+    first frame to the last: the composer is at its bottom while the prompt is typed, the prompt
+    then moves to its top and the posts fill the space between."""
+    prev_y = POST_Y0 + post1.height + POST_GAP
+    return POST_Y0, prev_y, prev_y + PREV_Y3 + POST3.height + BUBBLE_Y
 
 
 def draw_typed(layer, t):
     """The prompt as it is typed, in the bubble's own layout (so nothing jumps when it is sent)."""
     d = ImageDraw.Draw(layer)
-    base = 20 + baseline_in_mask(BUBBLE_KEY_SIZE)
+    base = BUBBLE_PAD + baseline_in_mask(BUBBLE_SIZE)
     for i, (text, size, color, weight, t0, t1) in enumerate(TYPE_LINES):
         n = int(round(len(text) * clamp01((t - t0) / (t1 - t0))))
         x = 28
@@ -833,14 +834,20 @@ def draw_typed(layer, t):
         waiting = t < t0 and (i == 0 or t >= TYPE_LINES[i - 1][5])
         if (typing or waiting) and (typing or int(t * 8) % 2 == 0):
             d.rectangle((x + 5, base - size * 0.78, x + 9, base + size * 0.14), fill=LIME + (255,))
-        base += 16 + BUBBLE_LINE * BUBBLE_INFO_SIZE if i == 0 else BUBBLE_LINE * BUBBLE_INFO_SIZE
+        if i == 0:
+            base += BUBBLE_KEY_PITCH
+        elif i == len(BUBBLE_KEY_LINES) - 1:
+            base += BUBBLE_KEY_GAP + BUBBLE_LINE * BUBBLE_SIZE
+        else:
+            base += BUBBLE_LINE * BUBBLE_SIZE
 
 
-def draw_requirement_row(panel, t, arrived):
+def requirement_row(t, arrived):
     """“প্রতিটি পোস্টে:” and the four things to look for, with the number of posts made so far; the
-    ring fills with a check mark when all three posts are there."""
-    d = ImageDraw.Draw(panel, "RGBA")
-    cx, cy, r = INNER_X + ROW_H / 2, REQ_Y + ROW_H / 2, ROW_H / 2 - 2
+    ring fills with a check mark when all three posts are there. A sprite, INNER_W x (ROW_H + 8)."""
+    row = Image.new("RGBA", (INNER_W, ROW_H + 8), (0, 0, 0, 0))
+    d = ImageDraw.Draw(row)
+    cx, cy, r = ROW_H / 2, (ROW_H + 8) / 2, ROW_H / 2 - 2
     d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=LIME + (255,), width=3)
     if arrived == len(POST_T):
         k = min(pop(clamp01((t - POST_T[-1] - 0.25) / 0.3)), 1.1)
@@ -849,19 +856,21 @@ def draw_requirement_row(panel, t, arrived):
             d.line([(cx - 10 * k, cy + 1 * k), (cx - 3 * k, cy + 8 * k), (cx + 11 * k, cy - 7 * k)],
                    fill=BG + (255,), width=max(3, round(5 * k)), joint="curve")
     size = text_fit(" ".join((ROW_LABEL,) + ROW_ITEMS), INNER_W - ROW_H - 110, 32, "semibold")
-    base = REQ_Y + ROW_H / 2 + size * 0.36
-    x = draw_run(panel, ROW_LABEL, INNER_X + ROW_H + 14, base, size, SOFT, "semibold") + round(size * 0.45)
+    base = cy + size * 0.36
+    x = draw_run(row, ROW_LABEL, ROW_H + 14, base, size, SOFT, "semibold") + round(size * 0.45)
     for i, item in enumerate(ROW_ITEMS):
-        x = draw_run(panel, item, x, base, size, WHITE, "semibold")
+        x = draw_run(row, item, x, base, size, WHITE, "semibold")
         if i < len(ROW_ITEMS) - 1:
-            x = draw_run(panel, "·", x + round(size * 0.30), base, size, MUTED, "bold") + round(size * 0.30)
-    draw_text(panel, f"{bn(arrived)}/৩", INNER_X + INNER_W - 34, REQ_Y + 9, 27, LIME if arrived else MUTED, 80, "bold")
+            x = draw_run(row, "·", x + round(size * 0.30), base, size, MUTED, "bold") + round(size * 0.30)
+    draw_text(row, f"{bn(arrived)}/৩", INNER_W - 34, 13, 27, LIME if arrived else MUTED, 80, "bold")
+    return row
 
 
 def scene_screen(t, shots):
-    """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the prompt is typed in a compact card
-    and sent; it stays on screen with the product, the price, the shop and the address. Post 1 then
-    arrives in detail and posts 2 and 3 as two small previews under it."""
+    """“AI দিয়ে দোকানের জন্য তিনটি পোস্ট বিনা খরচে তৈরি করতাম।” - the chat panel is on screen from the
+    first frame, with the prompt being typed in its composer; the prompt is sent and stays on
+    screen with the product, the price, the shop and the address. Post 1 then arrives in detail
+    and posts 2 and 3 as two one-line previews under it."""
     product, real = shots
     img = background(t, "plain")
     km = ease_io((t - SEND_T) / MORPH_DUR)                 # the composer card becomes the prompt bubble
@@ -870,57 +879,57 @@ def scene_screen(t, shots):
     if id(shots) not in _POST_SPRITES:
         _POST_SPRITES[id(shots)] = (make_post1(product, real), POST2, POST3)
     post1, post2, post3 = _POST_SPRITES[id(shots)]
-    prev_y = POST_Y0 + post1.height + POST_GAP             # the two previews sit under post 1
+    post_y0, prev_y, panel_h = screen_metrics(post1)
 
-    pa = smooth((t - SEND_T - 0.10) / 0.25)
-    if pa > 0:                                             # the panel is only as tall as what is in it
-        h = round(PANEL_H0 + (post1.height + POST_GAP) * grow[0] + (PREV_H + 12) * grow[1])
-        panel = Image.new("RGBA", (PANEL_W, h), CHAT_BG + (255,))
-        pd = ImageDraw.Draw(panel, "RGBA")
-        if km >= 1:
-            panel.alpha_composite(BUBBLE, (INNER_X, BUBBLE_Y))
-        draw_requirement_row(panel, t, arrived)
-        for x0, x1, yb, post in BUBBLE_FACTS:              # the fact a post was built from
-            a = smooth((t - POST_T[post] - 0.15) / 0.3)
-            if a > 0:
-                pd.line((INNER_X + x0, BUBBLE_Y + yb + 8, INNER_X + x0 + (x1 - x0) * a, BUBBLE_Y + yb + 8),
-                        fill=CYAN + (255,), width=5)
-        if grow[0] > 0:                                    # post 1 in detail ...
-            comp(panel, faded(post1, grow[0]), INNER_X, POST_Y0 + 36 * (1 - grow[0]))
-        for i, p in ((1, post2), (2, post3)):              # ... then posts 2 and 3 as small previews
-            if grow[i] > 0:
-                comp(panel, faded(p, grow[i]), INNER_X + (i - 1) * (PREV_W + PREV_GAP), prev_y + 36 * (1 - grow[i]))
-        mask = Image.new("L", (PANEL_W, h), 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, PANEL_W - 1, h - 1), radius=34, fill=255)
-        panel.putalpha(ImageChops.multiply(panel.getchannel("A"), mask))
-        img.alpha_composite(faded(panel, pa), (PANEL_X, PANEL_TOP))    # no outline: the panel and the posts are plain cards
-        img.alpha_composite(SCREEN_CHIP, (PANEL_X + PANEL_W - SCREEN_CHIP.width - 36, PANEL_TOP - SCREEN_CHIP.height // 2))
+    # The panel is drawn from the first frame: the voice starts at 0.05 s, and the panel must not
+    # arrive later than the words (fifteenth review).
+    panel = Image.new("RGBA", (PANEL_W, panel_h), CHAT_BG + (255,))
+    pd = ImageDraw.Draw(panel, "RGBA")
+    if km >= 1:                                             # the prompt, once it has arrived at the top
+        panel.alpha_composite(BUBBLE, (INNER_X, BUBBLE_Y))
+    ra = smooth((t - SEND_T - 0.16) / 0.26)                # the note appears once the prompt has moved up
+    if ra > 0:
+        panel.alpha_composite(faded(requirement_row(t, arrived), ra), (INNER_X, REQ_Y - 4))
+    for x0, x1, yb, post in BUBBLE_FACTS:                  # the fact a post was built from
+        a = smooth((t - POST_T[post] - 0.15) / 0.3)
+        if a > 0:
+            pd.line((INNER_X + x0, BUBBLE_Y + yb + FACT_UL, INNER_X + x0 + (x1 - x0) * a, BUBBLE_Y + yb + FACT_UL),
+                    fill=CYAN + (255,), width=5)
+    if grow[0] > 0:                                        # post 1 in detail ...
+        comp(panel, faded(post1, grow[0]), INNER_X, post_y0 + 36 * (1 - grow[0]))
+    for i, p, py in ((1, post2, prev_y), (2, post3, prev_y + PREV_Y3)):   # ... then posts 2 and 3, one line each
+        if grow[i] > 0:
+            comp(panel, faded(p, grow[i]), INNER_X, py + 36 * (1 - grow[i]))
+    mask = Image.new("L", (PANEL_W, panel_h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, PANEL_W - 1, panel_h - 1), radius=34, fill=255)
+    panel.putalpha(ImageChops.multiply(panel.getchannel("A"), mask))
+    img.alpha_composite(panel, (PANEL_X, PANEL_TOP))       # no outline: the panel and the posts are plain cards
+    img.alpha_composite(SCREEN_CHIP, (PANEL_X + PANEL_W - SCREEN_CHIP.width - 36, PANEL_TOP - SCREEN_CHIP.height // 2))
 
     if km < 1:
         rh = round(COMP_H + (BUBBLE_H - COMP_H) * km)
         card = Image.new("RGBA", (INNER_W, rh), (0, 0, 0, 0))
-        ImageDraw.Draw(card).rounded_rectangle((0, 0, INNER_W - 1, rh - 1), radius=24, fill=(18, 18, 18, 255),
-                                               outline=LIME + (255,), width=3)
+        ImageDraw.Draw(card).rounded_rectangle((0, 0, INNER_W - 1, rh - 1), radius=24, fill=(18, 18, 18, 255))
+        if km > 0:                                         # the lime outline of the composer fades as it is sent
+            ol = Image.new("RGBA", (INNER_W, rh), (0, 0, 0, 0))
+            ImageDraw.Draw(ol).rounded_rectangle((1, 1, INNER_W - 2, rh - 2), radius=23,
+                                                 outline=LIME + (int(255 * (1 - km)),), width=3)
+            card.alpha_composite(ol)
         if t < SEND_T:
             draw_typed(card, t)
         else:
             card.alpha_composite(BUBBLE, (0, 0))
         btn_x, btn_y = INNER_W - 70, rh - 62
         comp(card, faded(SEND_BTN, 1 - smooth(km / 0.45)), btn_x - SEND_BTN.width // 2, btn_y - SEND_BTN.height // 2)
-        # While it is being typed the card is larger, so the prompt is easier to read; when it is
-        # sent it moves up into the chat panel and becomes the prompt bubble.
-        cs = lerp(COMP_SCALE, 1.0, km)
-        cx = lerp(W / 2, PANEL_X + INNER_X + INNER_W / 2, km)
-        cy = lerp(COMP_CY, PANEL_TOP + BUBBLE_Y + BUBBLE_H / 2, km)
-        put(img, scaled(card, cs), cx, cy, smooth(t / 0.14))
-        if pa <= 0:
-            img.alpha_composite(faded(SCREEN_CHIP, smooth(t / 0.14)),
-                                (round(cx + (INNER_W / 2 - 36) * cs - SCREEN_CHIP.width),
-                                 round(cy - rh / 2 * cs - SCREEN_CHIP.height // 2)))
+        # The composer sits at the bottom of the panel while the prompt is typed; when it is sent
+        # it moves up to the top of the panel and becomes the prompt bubble.
+        cx = PANEL_X + INNER_X + INNER_W / 2
+        cy = lerp(PANEL_TOP + panel_h - BUBBLE_Y - COMP_H / 2, PANEL_TOP + BUBBLE_Y + BUBBLE_H / 2, km)
+        put(img, card, cx, cy)
         tr = (t - SEND_T) / 0.4                            # tap on the send button
         if 0 < tr < 1:
             fx, fd = new_layer()
-            bx, by = cx + (btn_x - INNER_W / 2) * cs, cy + (btn_y - rh / 2) * cs
+            bx, by = cx + (btn_x - INNER_W / 2), cy + (btn_y - rh / 2)
             r = 46 + 70 * tr
             fd.ellipse((bx - r, by - r, bx + r, by + r), outline=WHITE + (int(235 * (1 - tr)),), width=8)
             img.alpha_composite(fx)
@@ -943,6 +952,7 @@ DISSOLVE_T = 0.24                      # the posts of the last scene dissolve in
 # Post 2 shows that many messages do not mean many orders.
 RESP = ((10, 5), (8, 1), (3, 0))
 INBOX_ALPHA = 175                      # the inbox bars are the lighter series, the orders the bright one
+FRAME_ALPHA = 0.42                     # the frame round the picked post: a quiet outline (the review found it too loud)
 PLOT_L, PLOT_R = 100, 980
 BASE_Y = 1160                          # the bars stand on this line
 BAR_MAX_H = 600                        # the tallest bar (10 messages)
@@ -963,7 +973,7 @@ FOOT_MARK_T = VOICE_T["boost"] + 5.75  # the words "not yet deducted" are underl
 STEP_LABELS = ("১ · পোস্ট প্রকাশ ও ফলাফল", "২ · সবচেয়ে বেশি অর্ডার", "৩ · ১০০ টাকা বুস্টের হিসাব")
 STEP_T = (0.0, SEL_T, CALC_T)          # only the current step is on screen
 STEP_Y = 230
-EXAMPLE_TAG = pill_sprite("উদাহরণ · নমুনা সংখ্যা", 34, SOFT, (14, 30, 46, 235), EDGE, pad_y=6, weight="semibold")
+EXAMPLE_TAG = pill_sprite("উদাহরণ · নমুনা সংখ্যা", 38, SOFT, (14, 30, 46, 235), EDGE, pad_x=22, pad_y=6, weight="semibold")
 # The sample calculation for post 1: the orders it had before any boost, at 100 taka each, 50 taka
 # paid for each bag, and the 100 taka that is still to be spent on the boost. It is not a result of
 # the boost, and what is left is not called profit: packaging, delivery and other costs are not
@@ -978,13 +988,13 @@ LEDGER_ROWS = (("অর্ডারের মূল্য", f"{bn(_ORDERS)}ট�
                ("বিজ্ঞাপন", f"{bn(100)} টাকা বুস্টে", f"−৳{bn(_AD)}", CYAN))
 LEDGER_REST = ("অবশিষ্ট", f"৳{bn(_SALES - _COST - _AD)}")
 LEDGER_TITLE = "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ"
-LEDGER_NOTE = "অর্ডার বাতিল, প্যাকেজিং ও ডেলিভারির খরচ\nএখনো বাদ দেওয়া হয়নি।"   # two lines, broken before "এখনো"; the card title already says "নমুনা হিসাব"
+LEDGER_NOTE = "অর্ডার বাতিল, প্যাকেজিং ও ডেলিভারির\nখরচ এখনো বাদ দেওয়া হয়নি।"   # two lines at 54 px; the card title already says "নমুনা হিসাব"
 CALC_X, CALC_Y, CALC_W = 70, 330, 940
 ROW_X0, ROW_X1 = CALC_X + 56, CALC_X + CALC_W - 56
 LEDGER_Y = (548, 688, 828)                # the three amounts
 DIV_Y = 906                            # the line above what is left
 REST_Y = 984
-FOOT_Y, FOOT_STEP = 1092, 62           # the note under the calculation, in two lines
+FOOT_Y, FOOT_STEP = 1092, 72           # the note under the calculation, in two lines
 AMOUNT_W = 400
 # The card is no taller than what is in it: it starts with its title (HEAD_H) and grows by one row
 # every time a number arrives (LEDGER_ROW_H below the row's centre), then by what is left, then by
@@ -1026,19 +1036,23 @@ def make_step_chip(label, with_note=False):
     return s
 
 
+LEGEND_SIZE = 40                      # the legend and the sample tag must be readable on a phone (fifteenth review)
+
+
 def make_legend():
     """The two series of the chart, top right of the plot."""
     items = (("ইনবক্স", CYAN, INBOX_ALPHA), ("নিশ্চিত অর্ডার", LIME, 255))
-    boxes = [ink_text(t, 30, "semibold") for t, _, _ in items]
-    w = sum(34 + 10 + (r - l) for _, (l, _, r, _) in boxes) + 30
-    h = max(b - t for _, (_, t, _, b) in boxes) + 8
+    size, box = LEGEND_SIZE, LEGEND_SIZE + 2
+    boxes = [ink_text(t, size, "semibold") for t, _, _ in items]
+    w = sum(box + 12 + (r - l) for _, (l, _, r, _) in boxes) + 34
+    h = max(b - t for _, (_, t, _, b) in boxes) + 10
     s = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(s)
     x = 0
     for (m, (l, t, r, b)), (text, col, a) in zip(boxes, items):
-        d.rounded_rectangle((x, (h - 30) // 2, x + 33, (h + 30) // 2), radius=6, fill=col + (a,))
-        s.paste(Image.new("RGBA", m.size, SOFT + (255,)), (x + 44 - l, (h - (b - t)) // 2 - t), m)
-        x += 34 + 10 + (r - l) + 30
+        d.rounded_rectangle((x, (h - box) // 2, x + box - 1, (h + box) // 2 - 1), radius=7, fill=col + (a,))
+        s.paste(Image.new("RGBA", m.size, SOFT + (255,)), (x + box + 12 - l, (h - (b - t)) // 2 - t), m)
+        x += box + 12 + (r - l) + 34
     return s
 
 
@@ -1056,7 +1070,7 @@ SELECTED_LABEL = make_selected_label()
 TITLE_SPRITE = text_sprite(LEDGER_TITLE, text_fit(LEDGER_TITLE, CALC_W - 112 - SELECTED_LABEL.width, 38, "bold"),
                            CYAN, "bold", shadow=False)[0]
 LEGEND = make_legend()
-INFO_ICON = make_info_icon()
+INFO_ICON = make_info_icon(34)
 def _plain(text, size, color, weight="semibold"):
     """(sprite, pad) of text without the dark glow, for text that sits on a panel."""
     return text_sprite(text, size, color, weight, shadow=False)
@@ -1067,7 +1081,7 @@ ROW_SPRITES = [(_plain(label, 40, WHITE), _plain(sub, 30, MUTED),
                for label, sub, amount, col in LEDGER_ROWS]
 REST_LABEL = _plain(LEDGER_REST[0], 46, LIME, "bold")
 REST_AMOUNT = _plain(LEDGER_REST[1], text_fit(LEDGER_REST[1], AMOUNT_W, 92, "bold"), LIME, "bold")
-FOOT_SIZE = 46
+FOOT_SIZE = 54                         # the warning must be read: bigger than the rows above it (fifteenth review)
 FOOT_LINES = LEDGER_NOTE.split("\n")
 FOOT_SPRITES = [_plain(line, FOOT_SIZE, WHITE) for line in FOOT_LINES]
 CALC_BOTTOM = FOOT_Y + FOOT_STEP + FOOT_SPRITES[-1][0].height - FOOT_SPRITES[-1][1] + 36   # the underline, then the card's edge
@@ -1103,10 +1117,10 @@ def chart_layer(t):
         else:                                              # the other two stay as they are
             put(layer, GROUP_LABELS[i], cx, ly)
     put(layer, LEGEND, PLOT_R - LEGEND.width / 2, 505, smooth((t - 0.3) / 0.3))   # inside the plot, right above the bars
-    if sel > 0:                                            # a thin lime frame and the check mark
+    if sel > 0:                                            # a quiet lime frame and the check mark
         x0, x1 = GROUP_CX[0] - 150, GROUP_CX[0] + 150
         y0, y1 = BASE_Y - BAR_MAX_H - 96, BASE_Y + 20 + GROUP_LABELS[0].height + 18
-        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * sel),), width=2)
+        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * FRAME_ALPHA * sel),), width=2)
         r = 24 * min(pop((t - SEL_T - 0.15) / 0.3), 1.1)   # the check mark stays, as a ring with a tick (no bright disc)
         if r > 2:
             cx, cy = x1 - 4, y0 + 4
@@ -1168,16 +1182,26 @@ def calc_layer(t):
     fa = smooth((t - FOOT_T) / 0.3)                        # the costs that this example does not count
     if fa > 0:
         y = FOOT_Y + 10 * (1 - fa)
-        put(layer, INFO_ICON, ROW_X0 + 22, y + FOOT_STEP / 2 - 7, fa)
+        put(layer, INFO_ICON, CALC_X + 29, y + FOOT_SPRITES[0][0].height / 2, fa)   # the icon sits in the card's margin, the text lines up with the rows
         for k, (sprite, pad) in enumerate(FOOT_SPRITES):
-            put(layer, sprite, ROW_X0 + 62 - pad + sprite.width / 2, y + k * FOOT_STEP + sprite.height / 2, fa)
+            put(layer, sprite, ROW_X0 - pad + sprite.width / 2, y + k * FOOT_STEP + sprite.height / 2, fa)
         ma = smooth((t - FOOT_MARK_T) / 0.55)              # "... not yet deducted" is underlined
         if ma > 0:
             sprite, pad = FOOT_SPRITES[-1]
-            x0 = ROW_X0 + 62
+            x0 = ROW_X0
             uy = y + (len(FOOT_SPRITES) - 1) * FOOT_STEP + sprite.height - pad + 14   # just under the last line
             d.line((x0, uy, x0 + (sprite.width - 2 * pad) * ma, uy), fill=CYAN + (255,), width=5)
     return layer
+
+
+CAP_RIDE = 85                         # in the calculation the caption's centre rides this far under the card's lower edge
+
+
+def boost_caption_cy(t):
+    """Where the voice line sits in the boost scene: under the chart, then riding on the lower edge
+    of the calculation card, so that it is always just under the card and the space between them
+    is never empty (fifteenth review)."""
+    return min(CAPTION_CY, ledger_bottom(t) + CAP_RIDE)
 
 
 def scene_boost(t, shots):
@@ -1193,7 +1217,7 @@ def scene_boost(t, shots):
     if cur > 0 and a < 1:
         prev = STEP_CHIPS[cur - 1]
         put(img, prev, 70 + prev.width / 2, STEP_Y, 1 - a)
-    put(img, EXAMPLE_TAG, 1010 - EXAMPLE_TAG.width / 2, STEP_Y, smooth(t / 0.3))
+    put(img, EXAMPLE_TAG, 1016 - EXAMPLE_TAG.width / 2, STEP_Y, smooth(t / 0.3))
 
     ca = 1 - smooth((t - CALC_T) / 0.28)                      # the chart leaves as the calculation comes
     if ca > 0:
@@ -1232,9 +1256,10 @@ ASK_QX = W / 2 - ASK_INK_W / 2 - _aq0             # left edge of the mask of "�
 ASK_MARK_CX = mark_cx(ASK_QX + _aq1, ASK_MARK, _ASK_MARK_PAD, _am_mask, MARK_GAP)
 ASK_L0_Y, ASK_L1_Y, ASK_CTA_Y = 565, 720, 1275
 # The voice (line 5, 4.38 s) says "ডিজিটাল মার্কেটিংয়ের জন্য" 0.08-1.57 s, "১০০ টাকা পেলে তুমি"
-# 1.72-2.84 s, "কী করতে?" 2.95-3.45 s and "কমেন্টে বলো" 3.92-4.46 s. Three steps, each as it is
-# spoken (fourteenth review): what the money is for, then the question, then the button.
-ASK_STEP = tuple(VOICE_T["ask"] + d for d in (0.08, 1.72, 3.92))
+# 1.72-2.84 s, "কী করতে?" 2.95-3.45 s and "কমেন্টে বলো" 3.92-4.46 s. Three steps: what the money is
+# for, then the question, then the button. The question comes 0.47 s before the voice reaches it,
+# so that it is complete on screen sooner (fifteenth review; it used to come at 1.72 s).
+ASK_STEP = tuple(VOICE_T["ask"] + d for d in (0.08, 1.25, 3.92))
 ASK_Q_PULSE = VOICE_T["ask"] + 2.95    # "কী করতে?" pulses when the voice reaches it
 
 
@@ -1269,12 +1294,13 @@ def scene_ask(t):
     img = background(t, "glow")
     a = smooth((t - ASK_STEP[0]) / 0.30)                          # step 1: what the money is for
     put(img, ASK_L0, W / 2, ASK_L0_Y + 30 * (1 - a), a)
-    a = smooth((t - ASK_STEP[1]) / 0.30)                          # step 2: the question
-    if a > 0:
-        k = 1 + bump(t, ASK_Q_PULSE, amp=0.05)
-        put(img, ASK_L1, W / 2, ASK_L1_Y + 30 * (1 - a), a)
-        put(img, scaled(ASK_Q, k), ASK_QX + _aq_mask.width / 2, ASK_QY + 30 * (1 - a), a)
-        put(img, scaled(rotated(ASK_MARK, 3 * math.sin(math.tau * t / 1.3)), k), ASK_MARK_CX, ASK_MARK_CY + 30 * (1 - a), a)
+    k = clamp01((t - ASK_STEP[1]) / 0.32)                         # step 2: the question, with a small pop
+    if k > 0:
+        s = 0.86 + 0.14 * pop(k)                                  # the review asked for a small pop, nothing more
+        kk = s * (1 + bump(t, ASK_Q_PULSE, amp=0.05))
+        put(img, scaled(ASK_L1, s), W / 2, ASK_L1_Y, clamp01(k * 3))
+        put(img, scaled(ASK_Q, kk), ASK_QX + _aq_mask.width / 2, ASK_QY, clamp01(k * 3))
+        put(img, scaled(rotated(ASK_MARK, 3 * math.sin(math.tau * t / 1.3)), kk), ASK_MARK_CX, ASK_MARK_CY, clamp01(k * 3))
     k = clamp01((t - ASK_STEP[2]) / 0.32)                         # step 3: the button
     if k > 0:
         pulse = 1 + bump(t, ASK_STEP[2] + 0.34, dur=0.40, amp=0.10) + 0.025 * math.sin(math.tau * t / 1.1)
@@ -1291,11 +1317,16 @@ def scene_ask(t):
 
 
 # ----------------------------------------------------------------------------- assembly
-def draw_caption(img, text, cy=CAPTION_CY):
+def draw_caption(img, text, cy=CAPTION_CY, alpha=1.0):
     """The voice line under the scene: white text with a soft shadow, no box."""
+    if alpha <= 0.004:
+        return img
     mask, (left, top, right, bottom) = ink_text(text, CAPTION_SIZE, "semibold")
     x, y = (W - (right - left)) // 2 - left, cy - (bottom - top) // 2 - top
     glow = mask.filter(ImageFilter.GaussianBlur(8))
+    if alpha < 0.999:
+        glow = glow.point(lambda v: int(v * alpha))
+        mask = mask.point(lambda v: int(v * alpha))
     img.paste(Image.new("RGBA", mask.size, (2, 6, 12, 215)), (x + 2, y + 5), glow)
     img.paste(Image.new("RGBA", mask.size, WHITE + (255,)), (x, y), mask)
     return img
@@ -1328,7 +1359,13 @@ def frames(mode):
                 text = cap
                 if isinstance(cap, tuple):           # more than one caption: the last one that has started
                     text = [txt for t0, txt in cap if t >= t0][-1]
-                img = draw_caption(img, text, CAPTION_CY_SCENE.get(name, CAPTION_CY))
+                if name == "boost" and t >= CALC_T:
+                    # the chart leaves: its caption goes with it, and the line reappears under the card
+                    img = draw_caption(img, text, boost_caption_cy(t), smooth((t - CALC_T - 0.18) / 0.16))
+                    if t < CALC_T + 0.08:
+                        img = draw_caption(img, text, CAPTION_CY, 1 - smooth((t - CALC_T) / 0.08))
+                else:
+                    img = draw_caption(img, text, CAPTION_CY_SCENE.get(name, CAPTION_CY))
             yield img.convert("RGB")
 
 
