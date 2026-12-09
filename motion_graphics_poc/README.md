@@ -34,10 +34,10 @@ The current no-voice MP4 has timed Bengali captions representing the supplied re
 
 A high-contrast cold-open poses “১ পণ্য / ফ্রি AI → ৩টি হুক?”, then explicitly shows the AI prompt for a handmade notebook and three buyer angles. The next scene is labelled as AI draft hooks and displays the sample copy for gift, journaling and task-list audiences. The narration script and on-screen captions use the same sequence and wording. The final prompt “আপনার পণ্য কী? কমেন্টে বলুন।” invites a specific comment and the closing artwork echoes the first frame for a soft loop. The sample copy is illustrative, not a claim of sales results.
 
-## The 100-taka Short (22.4 s, with voice)
+## The 100-taka Short (23.2 s, with voice)
 
 `render_100taka.py` renders the "১০০ টাকা" Short: 1080x1920, 30 fps, H.264 at 8 Mbps, five scenes
-(hook, spend, screen, boost, ask; 3.1, 2.3, 4.4, 7.2 and 5.4 s) with burned-in Bengali captions.
+(hook, spend, screen, boost, ask; 3.1, 2.3, 4.4, 7.2 and 6.2 s) with burned-in Bengali captions.
 `mix_100taka_tts.py` adds the five
 `voice-01` lines and a music bed, ducks the music under the voice and normalises the mix to -14 LUFS.
 
@@ -52,7 +52,7 @@ From the repository root:
 Scene lengths, the start of every voice line and the longest pause kept inside each line live in
 `timeline.py`, which both scripts read.
 `make_music.py` synthesizes the three beds in `assets/music/`; each is written for whole bars
-up to `MUSIC_HIT` (21.95 s) and rings out to `DURATION` (22.4 s). `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
+up to `MUSIC_HIT` (21.95 s) and rings out to `DURATION` (23.2 s). `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
 retouches described below. The MP4s in `outputs/` are not checked into Git.
 
 ### What the video shows, and where it comes from
@@ -66,10 +66,10 @@ scene.
   pixels sideways for 0.3 s) and is plain after that (twelfth review). The 100-taka card turns to
   face the viewer and settles; its outline then widens into a frame around the headline while its
   number grows into the headline's "১০০", so the card and the headline are never on screen as two
-  copies of the same thing. Then the question "তুমি কী করবে?" and the three options (বুস্ট in lime,
-  পোস্ট and অ্যাড in cyan).
-- The spend scene crosses out the boost button, the wallet opens, the note goes in and the wallet
-  closes: "সঞ্চয়".
+  copies of the same thing. Then the question "তুমি কী করবে?" and the three options one after
+  the other (বুস্ট in lime, পোস্ট and অ্যাড in cyan; thirteenth review).
+- The spend scene crosses out the boost button, the wallet opens, the note drops to the wallet's
+  mouth, pauses there so that it is seen going in, slides in, and the wallet closes: "সঞ্চয়".
 - The screen scene is a chat. The prompt is typed in a compact card (larger while it is being
   typed), sent with a tap, and moves up into the chat panel, which is only as tall as what is in
   it. Each fact in the prompt is underlined when the post that uses it arrives. A row under the
@@ -82,7 +82,9 @@ scene.
   address, post 3 around the shop's address (a location bar) with the price as a tag. No mouse
   cursor is drawn anywhere; a tap is a small ring.
 - The text is one family in two weights, Anek Bangla SemiBold and Bold (`type_bn.py`,
-  `assets/AnekBangla-*.ttf`, SIL OFL 1.1 in `assets/OFL-AnekBangla.txt`). Its Bengali 1 (১) is
+  `assets/AnekBangla-*.ttf`, SIL OFL 1.1 in `assets/OFL-AnekBangla.txt`). SemiBold is used for the
+  large display text and for running text, Bold for numbers, chips and the headlines of the posts
+  (thirteenth review). Its Bengali 1 (১) is
   angular, so "১০০" no longer reads as "S00". The 13-second scripts keep Noto Sans Bengali.
   The glyphs are added together on one canvas, not pasted one over the other: pasting left thin
   cuts where the Bengali headline stroke crosses from one letter to the next (eleventh review).
@@ -105,24 +107,29 @@ scene.
   and cropped to the frame, without the note.
 - The boost scene is read in three steps, one after the other, and only the current step is on
   screen; a chip names it: "১ · পোস্ট প্রকাশ ও ফলাফল" (the posts go out one by one and their inbox
-  and confirmed-order bars rise from the baseline), "২ · সবচেয়ে বেশি অর্ডার" (post 1 gets a thin
-  lime frame, a check mark and a soft glow; the other two keep clear bars, numbers and labels) and
+  and confirmed-order bars rise from the baseline, each number a fixed gap above its bar),
+  "২ · সবচেয়ে বেশি অর্ডার" (post 1 gets a thin lime frame and a check mark; the three posts
+  otherwise look alike, thirteenth review) and
   "৩ · ১০০ টাকা বুস্টের হিসাব" (the chart leaves and the sample calculation takes its place, with
   the 100-taka note on the chip). The calculation shows four labelled numbers, one after the
-  other: "অর্ডারের মূল্য ৳৫০০", "পণ্যের খরচ −৳২৫০", "বিজ্ঞাপন বাজেট −৳১০০" and "অবশিষ্ট ৳১৫০";
-  the 100 taka is marked with the note when the voice says it.
+  other: "অর্ডারের মূল্য ৳৫০০", "পণ্যের খরচ −৳২৫০", "বিজ্ঞাপন −৳১০০" and "অবশিষ্ট ৳১৫০";
+  the 100 taka is marked with the note when the voice says it. The card starts with its title
+  and grows by one row every time a number arrives (thirteenth review).
 - The inbox, order and ledger figures are sample numbers and are labelled "উদাহরণ · নমুনা সংখ্যা".
   The orders are the ones that came before any boost, so the ledger is not a result of the boost:
   it is titled "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ", shows under each label where the number comes
   from ("৫টি অর্ডার × ১০০ টাকা", "৫টি ব্যাগ × ৫০ টাকা", "১০০ টাকা বুস্টে") and calls the result
   "অবশিষ্ট", not profit. Its first number is the potential value of the confirmed orders, not
-  money already taken (an order can still be cancelled), and the note under it says so: "নমুনা
-  হিসাব। অর্ডার বাতিল, প্যাকেজিং, ডেলিভারি ও অন্যান্য খরচ এখনো বাদ দেওয়া হয়নি।"
+  money already taken (an order can still be cancelled), and the note under it says so: "অর্ডার
+  বাতিল, প্যাকেজিং ও ডেলিভারির খরচ এখনো বাদ দেওয়া হয়নি।" (the thirteenth review's wording; the
+  title above already says "নমুনা হিসাব").
 - The closing question is spoken in full and shown in full, "ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা
   পেলে তুমি কী করতে? কমেন্টে বলো।" The whole question and the comment button appear together in the
   first half second and stay to the end (eleventh review: the button must not arrive last). The
-  button pops as the question is asked and again on "কমেন্টে বলো", and its three dots take turns,
-  so the card never stands still (twelfth review).
+  button pops as the question is asked, is tapped on "কমেন্টে বলো", and its three dots take turns
+  while it breathes, so the card never stands still (twelfth review). The picture then holds for
+  1.7 s after the voice has finished (thirteenth review: 1.5-2 s), with the music's last chord
+  ringing out.
   `outputs/tts100_line5.mp3` is the `voice-01` take; its 0.47 s pause before "কমেন্টে বলো।" is kept.
 - Line 4 is "যে পোস্টে বেশি অর্ডার আসে এবং প্রাথমিক হিসাবেও লাভের সুযোগ থাকে, ১০০ টাকা শুধু সেই পোস্টেই
   বুস্ট করতাম।" (the ninth review's wording: "খরচ বাদেও লাভ থাকে" claimed more than the sample
@@ -132,5 +139,6 @@ scene.
   and at the comma) shortened to 0.2 s.
 - The voice files have been measured (lengths, pauses, levels, position in the mix), not listened
   to. If a take sounds wrong, regenerate it and replace the file in `outputs/`.
-- The video is 22.4 s. The pauses between the lines are 0.21, 0.25, 0.53 and 0.57 s; the last line
-  is spoken at 17.08-21.46 s, 0.48 s before the final music hit.
+- The video is 23.2 s. The pauses between the lines are 0.21, 0.25, 0.53 and 0.57 s; the last line
+  is spoken at 17.08-21.46 s, 0.48 s before the final music hit, and the picture holds for 1.74 s
+  after the voice has finished.

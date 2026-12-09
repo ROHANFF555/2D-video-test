@@ -15,7 +15,7 @@ Output (44.1 kHz, 16-bit stereo, 23.2 s each):
     assets/music/track3_playful.wav   ~109 BPM   light, bouncy marimba
 
 Each track starts on the first frame and lands a final hit at MUSIC_HIT (21.95 s), right
-after the last spoken line, then rings out to silence at DURATION (22.4 s); both come
+after the last spoken line, then rings out to silence at DURATION (23.2 s); both come
 from timeline.py. Every track is written for whole bars up to that hit: 11 bars
 (track 1), 8 bars (track 2) and 10 bars (track 3), so each one runs a little slower
 than its nominal tempo (120, 84 and 108 BPM). The same seed is used on every run, so
