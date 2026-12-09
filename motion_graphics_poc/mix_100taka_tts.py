@@ -9,7 +9,7 @@ audio track is added. Nothing here is published.
     .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --music assets/music/track2_lofi.wav
 
 Inputs : outputs/tts100_line1.mp3 ... tts100_line5.mp3   (TTS, voice-01)
-         outputs/short_100taka_draft.mp4                 (23.2 s, no audio)
+         outputs/short_100taka_draft.mp4                 (22.6 s, no audio)
          assets/music/track*.wav                         (make_music.py, optional)
 
 Where each line starts and how long every scene is comes from timeline.py, which the

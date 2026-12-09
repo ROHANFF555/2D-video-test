@@ -1,12 +1,14 @@
 """Bengali text and small text sprites for the 100-taka Short.
 
-One family (Anek Bangla) in two weights, so headings, posts, labels and captions read as one design:
-its Bengali digit 1 (১) is angular and cannot be mistaken for a Latin "S" (tenth review). The glyphs
-are shaped with HarfBuzz and rasterised through FreeType (render_short.FontFace), so conjuncts stay
-joined. The older 13-second scripts (render_short.py, render_hook.py) keep their own font.
+One family (Hind Siliguri) in two weights, so headings, posts, labels and captions read as one design:
+its Bengali digit 1 (১) has a flag and a stem and cannot be mistaken for a Latin "S" (fourteenth
+review; Anek Bangla's ১ is an S-curve, which made "১০০" read as "S00"). The glyphs are shaped with
+HarfBuzz and rasterised through FreeType (render_short.FontFace), so conjuncts stay joined. The
+older 13-second scripts (render_short.py, render_hook.py) keep their own font.
 
 Everything here works on the *ink* of the text (the pixels that are actually drawn), not on the
-font's line box: sizes, positions and centres are those of the drawn letters.
+font's line box: sizes, positions and centres are those of the drawn letters. In text that is not
+already Bold, the Bengali digits are set in Bold (see digit_runs).
 """
 from __future__ import annotations
 
@@ -19,12 +21,12 @@ from PIL import Image, ImageDraw, ImageFilter
 from render_short import FontFace
 
 ROOT = Path(__file__).resolve().parent
-SEMIBOLD = FontFace(ROOT / "assets" / "AnekBangla-SemiBold.ttf")
-BOLD = FontFace(ROOT / "assets" / "AnekBangla-Bold.ttf")
+SEMIBOLD = FontFace(ROOT / "assets" / "HindSiliguri-SemiBold.ttf")
+BOLD = FontFace(ROOT / "assets" / "HindSiliguri-Bold.ttf")
 FACES = {"semibold": SEMIBOLD, "bold": BOLD}
 
-TOP_PAD, BOTTOM_PAD = 0.14, 0.16    # em of extra canvas above / below the line box (Anek Bangla's
-LINE_BASELINE = 0.94                 # vowel signs rise above it and its descending signs go below it)
+TOP_PAD, BOTTOM_PAD = 0.26, 0.16    # em of extra canvas above / below the line box: Hind Siliguri Bold
+LINE_BASELINE = 0.94                 # draws its tallest signs up to 1.15 em above the baseline
 
 
 def ease_out(x):
@@ -37,9 +39,30 @@ def baseline_in_mask(size):
     return (TOP_PAD + LINE_BASELINE) * size
 
 
+DIGITS = "০১২৩৪৫৬৭৮৯"
+
+
+def digit_runs(text, weight="semibold"):
+    """Split text into (run, weight) pairs: runs of Bengali digits are set in Bold, the rest in
+    `weight`. SemiBold draws the digit 1 (১) as a leaf; Bold draws the flag and the stem, so every
+    number in the video shows the same unmistakable ১ (fourteenth review)."""
+    runs = []
+    for ch in text:
+        w = "bold" if ch in DIGITS else weight
+        if runs and runs[-1][1] == w:
+            runs[-1][0].append(ch)
+        else:
+            runs.append([[ch], w])
+    return [("".join(chars), w) for chars, w in runs]
+
+
 @lru_cache(maxsize=2048)
 def _text(text: str, size: int, weight: str):
-    mask = FACES[weight].mask(text, size, TOP_PAD, BOTTOM_PAD)
+    if weight == "bold" or not any(ch in DIGITS for ch in text):
+        mask = FACES[weight].mask(text, size, TOP_PAD, BOTTOM_PAD)
+    else:
+        mask = FACES[weight].mask_lines([[(run, FACES[w]) for run, w in digit_runs(line, weight)]
+                                         for line in text.split("\n")], size, TOP_PAD, BOTTOM_PAD)
     return mask, ink_box(mask)
 
 

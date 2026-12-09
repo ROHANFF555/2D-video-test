@@ -156,35 +156,40 @@ class FontFace:
         and its descending signs go below it). The glyph positions do not change, so with the default
         0 the result is the plain line box.
         """
+        return self.mask_lines([[(line, self)] for line in text.split("\n")], size, top, bottom)
+
+    def mask_lines(self, lines, size, top=0.0, bottom=0.0):
+        """The same mask for lines that are each a list of (text, face) runs set one after the other
+        on the line (type_bn.py sets the digits of a line in a heavier face this way)."""
         lift = int(top * size)
-        lines = text.split("\n")
         line_records = []
         widest, total_height = 0, 0
-        scale = size / self.upem
-        self.ft_face.set_pixel_sizes(0, size)
-        for line in lines:
+        for runs in lines:
             baseline = total_height + int(size * 0.94)
             glyph_records = []
             min_x, max_x = 0, 0
             min_y, max_y = total_height, total_height + int(size * 1.35)
             pen_x = 0.0
-            for i, run in enumerate(line.split("→")):
-                if i:
-                    arrow = arrow_bitmap(size)
-                    side = max(4, int(size * 0.16))
-                    ax = int(round(pen_x)) + side
-                    ay = baseline - int(size * 0.33) - arrow.height // 2
-                    glyph_records.append((arrow, ax, ay))
-                    min_x, max_x = min(min_x, ax), max(max_x, ax + arrow.width)
-                    min_y, max_y = min(min_y, ay), max(max_y, ay + arrow.height)
-                    pen_x += side * 2 + arrow.width
-                if not run:
-                    continue
-                recs, pen_x, a, b, c, e = self.shape_run(run, size, baseline, pen_x, scale)
-                glyph_records.extend(recs)
-                if recs:
-                    min_x, max_x = min(min_x, a), max(max_x, b)
-                    min_y, max_y = min(min_y, c), max(max_y, e)
+            for text, face in runs:
+                face.ft_face.set_pixel_sizes(0, size)
+                scale = size / face.upem
+                for i, run in enumerate(text.split("→")):
+                    if i:
+                        arrow = arrow_bitmap(size)
+                        side = max(4, int(size * 0.16))
+                        ax = int(round(pen_x)) + side
+                        ay = baseline - int(size * 0.33) - arrow.height // 2
+                        glyph_records.append((arrow, ax, ay))
+                        min_x, max_x = min(min_x, ax), max(max_x, ax + arrow.width)
+                        min_y, max_y = min(min_y, ay), max(max_y, ay + arrow.height)
+                        pen_x += side * 2 + arrow.width
+                    if not run:
+                        continue
+                    recs, pen_x, a, b, c, e = face.shape_run(run, size, baseline, pen_x, scale)
+                    glyph_records.extend(recs)
+                    if recs:
+                        min_x, max_x = min(min_x, a), max(max_x, b)
+                        min_y, max_y = min(min_y, c), max(max_y, e)
             advance = int(round(pen_x))
             max_x = max(max_x, advance)
             line_records.append((glyph_records, advance, min_x, max_x, min_y, max_y))
