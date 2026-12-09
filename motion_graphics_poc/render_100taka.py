@@ -1024,12 +1024,15 @@ EXAMPLE_TAG = pill_sprite("উদাহরণ · নমুনা সংখ্য
 # part of this example, and their real amounts are not known. The first number is what the
 # confirmed orders would bring in if they all go through (an order can still be cancelled), so it
 # is the potential value of the orders, not sales.
+# The review of the nineteenth pass asked for the order of events to be plain on screen: the chart
+# says that its results come before the boost (PREBOOST_NOTE), and the 100 taka is called the
+# potential cost of the boost, so that nobody reads the five orders as the result of the boost.
 _ORDERS = RESP[0][1]
 _SALES, _COST, _AD = _ORDERS * 100, _ORDERS * 50, 100
 # (label, where the number comes from, the amount, colour)
 LEDGER_ROWS = (("অর্ডারের মূল্য", f"{bn(_ORDERS)}টি অর্ডার × {bn(100)} টাকা", f"৳{bn(_SALES)}", WHITE),
                ("পণ্যের খরচ", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)} টাকা", f"−৳{bn(_COST)}", WHITE),
-               ("বিজ্ঞাপন", f"{bn(100)} টাকা বুস্টে", f"−৳{bn(_AD)}", CYAN))
+               ("বিজ্ঞাপন", f"{bn(100)} টাকা বুস্টের সম্ভাব্য খরচ", f"−৳{bn(_AD)}", CYAN))
 LEDGER_REST = ("অবশিষ্ট", f"৳{bn(_SALES - _COST - _AD)}")
 LEDGER_TITLE = "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ"
 LEDGER_NOTE = "অর্ডার বাতিল, প্যাকেজিং ও ডেলিভারির\nখরচ এখনো বাদ দেওয়া হয়নি।"   # two lines at 54 px; the card title already says "নমুনা হিসাব"
@@ -1120,6 +1123,11 @@ def _plain(text, size, color, weight="semibold"):
     return text_sprite(text, size, color, weight, shadow=False)
 
 
+PREBOOST_NOTE = "বুস্ট দেওয়ার আগের পরীক্ষামূলক ফলাফল"      # what the chart shows: the results before any boost
+PREBOOST_SPRITE, PREBOOST_PAD = _plain(PREBOOST_NOTE, 40, SOFT)
+PREBOOST_Y = 372                                             # above the legend, under the step chip
+
+
 ROW_SPRITES = [(_plain(label, 42, WHITE), _plain(sub, 32, MUTED),
                 _plain(amount, text_fit(amount, AMOUNT_W, 84, "bold"), col, "bold"))
                for label, sub, amount, col in LEDGER_ROWS]
@@ -1161,6 +1169,8 @@ def chart_layer(t):
         else:                                              # the other two stay as they are
             put(layer, GROUP_LABELS[i], cx, ly)
     put(layer, LEGEND, PLOT_R - LEGEND.width / 2, 505, smooth((t - 0.3) / 0.3))   # inside the plot, right above the bars
+    put(layer, PREBOOST_SPRITE, PLOT_R - PREBOOST_SPRITE.width / 2 + PREBOOST_PAD, PREBOOST_Y,
+        smooth((t - 0.3) / 0.3))                              # the results are from before the boost (twentieth pass)
     if sel > 0:                                            # a quiet lime frame and the check mark
         x0, x1 = GROUP_CX[0] - 150, GROUP_CX[0] + 150
         y0, y1 = BASE_Y - BAR_MAX_H - 96, BASE_Y + 20 + GROUP_LABELS[0].height + 18

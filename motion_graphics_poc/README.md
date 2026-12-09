@@ -156,15 +156,22 @@ scene.
   is true of real data).
   The orders are the ones that came before any boost, so the ledger is not a result of the boost:
   it is titled "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ", shows under each label where the number comes
-  from ("৫টি অর্ডার × ১০০ টাকা", "৫টি ব্যাগ × ৫০ টাকা", "১০০ টাকা বুস্টে") and calls the result
-  "অবশিষ্ট", not profit. Its first number is the potential value of the confirmed orders, not
-  money already taken (an order can still be cancelled), and the note under it says so: "অর্ডার
-  বাতিল, প্যাকেজিং ও ডেলিভারির খরচ এখনো বাদ দেওয়া হয়নি।" (the thirteenth review's wording; the
-  title above already says "নমুনা হিসাব"). That note is set at 56 px in two lines, larger than the
-  rows above it (sixteenth pass: 46 px was still too small), and the voice line rides on the
-  card's lower edge while the card grows, 28-35 px under it, so the space between the card and the
-  caption is never empty (sixteenth pass: the caption used to stay at the bottom of the frame,
-  up to 800 px under the card while it was growing and 98 px under it at the end).
+  from ("৫টি অর্ডার × ১০০ টাকা", "৫টি ব্যাগ × ৫০ টাকা", "১০০ টাকা বুস্টের সম্ভাব্য খরচ") and
+  calls the result "অবশিষ্ট", not profit. Its first number is the potential value of the
+  confirmed orders, not money already taken (an order can still be cancelled), and the note
+  under it says so: "অর্ডার বাতিল, প্যাকেজিং ও ডেলিভারির খরচ এখনো বাদ দেওয়া হয়নি।" (the
+  thirteenth review's wording; the title above already says "নমুনা হিসাব"). That note is set at
+  56 px in two lines, larger than the rows above it (sixteenth pass: 46 px was still too small),
+  and the voice line rides on the card's lower edge while the card grows, 28-35 px under it, so
+  the space between the card and the caption is never empty (sixteenth pass: the caption used to
+  stay at the bottom of the frame, up to 800 px under the card while it was growing and 98 px
+  under it at the end).
+  The review of the nineteenth pass found that the order of events was not plain on screen (the
+  five orders could be read as the result of the boost), so the twentieth pass says it in two
+  places: a line above the chart's legend, "বুস্ট দেওয়ার আগের পরীক্ষামূলক ফলাফল" (40 px), and the
+  100 taka in the ledger is now called the potential cost of the boost. The chart still does not
+  say that the three posts were watched for the same length of time: that is not known of the
+  sample numbers.
 - The closing question is spoken in full and shown in full, "ডিজিটাল মার্কেটিংয়ের জন্য ১০০ টাকা
   পেলে তুমি কী করতে? কমেন্টে বলো।" It appears in three steps with the voice (fourteenth review):
   "ডিজিটাল মার্কেটিংয়ের জন্য", then "১০০ টাকা পেলে তুমি কী করতে?" (sixteenth pass: it comes 0.47 s
