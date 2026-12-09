@@ -63,7 +63,9 @@ only where it carries meaning. Each scene has one action, and the caption sits r
 scene.
 
 - The hook: "ডিজিটাল মার্কেটিংয়ে" enters with a slight glitch (its four bands are shifted a few
-  pixels sideways for 0.3 s) and is plain after that (twelfth review). The 100-taka card then
+  pixels sideways for 0.3 s) and is plain after that (twelfth review). It starts at 80 % opacity
+  and is at full opacity 0.08 s later (twenty-first pass, after the review of the twentieth: it
+  used to start at 35 %, which made the first frame, the cover of the Short, dim). The 100-taka card then
   becomes the headline in one motion (fourteenth review: the tilt and the headline used to be two
   separate movements): it turns to face the viewer while its tilt straightens, its outline widens
   into a frame around the headline and its number grows into the headline's "১০০", so the card and
@@ -141,11 +143,11 @@ scene.
   0.6 s, 2.75 s in all) and
   "৩ · ১০০ টাকা বুস্টের হিসাব" (the chart leaves and the sample calculation takes its place, with
   the 100-taka note on the chip). The calculation shows four labelled numbers, one after the
-  other: "অর্ডারের মূল্য ৳৫০০", "পণ্যের খরচ −৳২৫০", "বিজ্ঞাপন −৳১০০" and "অবশিষ্ট ৳১৫০";
+  other: "অর্ডারের মূল্য ৳৫০০", "পণ্যের খরচ −৳২৫০", "বিজ্ঞাপন −৳১০০" and "প্রাথমিক অবশিষ্ট ৳১৫০";
   the 100 taka is marked with the note when the voice says it. The card starts with its title
   and grows by one row every time a number arrives (thirteenth review); its lower edge has
   finished moving before the new row starts to appear, so no row is ever drawn outside the card
-  (fifteenth pass: the "অবশিষ্ট" strip showed below the edge for a few frames). The legend
+  (fifteenth pass: the strip of what is left showed below the edge for a few frames). The legend
   ("ইনবক্স", "নিশ্চিত অর্ডার") and the tag "উদাহরণ · নমুনা সংখ্যা" are set at 40 and 38 px
   (sixteenth pass: 30 and 34 px were too small on a phone). The calculation card is 5 % larger
   and the whole group sits 16 px lower, so that it is centred in the safe area (seventeenth
@@ -157,7 +159,9 @@ scene.
   The orders are the ones that came before any boost, so the ledger is not a result of the boost:
   it is titled "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ", shows under each label where the number comes
   from ("৫টি অর্ডার × ১০০ টাকা", "৫টি ব্যাগ × ৫০ টাকা", "১০০ টাকা বুস্টের সম্ভাব্য খরচ") and
-  calls the result "অবশিষ্ট", not profit. Its first number is the potential value of the
+  calls the result "প্রাথমিক অবশিষ্ট", not profit (twenty-first pass, after the review of the
+  twentieth: the ১৫০ is the remainder of the sample calculation, not profit from the boost, and
+  the voice already says "প্রাথমিক হিসাব"). Its first number is the potential value of the
   confirmed orders, not money already taken (an order can still be cancelled), and the note
   under it says so: "অর্ডার বাতিল, প্যাকেজিং ও ডেলিভারির খরচ এখনো বাদ দেওয়া হয়নি।" (the
   thirteenth review's wording; the title above already says "নমুনা হিসাব"). That note is set at

@@ -411,7 +411,9 @@ def scene_hook(t):
     """“ডিজিটাল মার্কেটিংয়ে ১০০ টাকা? তুমি কী করবে?” - the card turns in and becomes the headline in one
     motion; then the question and the three options."""
     img = background(t, "dots")
-    put(img, glitched(HOOK_L1, t), W / 2, L1_Y, 0.35 + 0.65 * clamp01(t / 0.08))   # a slight glitch, then plain
+    # A slight glitch, then plain. The line starts at 80 % opacity, not 35 %: the first frame is
+    # also the cover of the Short, and it used to be dim there (review of the twentieth pass).
+    put(img, glitched(HOOK_L1, t), W / 2, L1_Y, 0.80 + 0.20 * clamp01(t / 0.08))
 
     cx, cy, num, tilt, flip, k, fy = hook_card(t)
     s = num / NOTE_BASE
@@ -1033,7 +1035,7 @@ _SALES, _COST, _AD = _ORDERS * 100, _ORDERS * 50, 100
 LEDGER_ROWS = (("অর্ডারের মূল্য", f"{bn(_ORDERS)}টি অর্ডার × {bn(100)} টাকা", f"৳{bn(_SALES)}", WHITE),
                ("পণ্যের খরচ", f"{bn(_ORDERS)}টি ব্যাগ × {bn(50)} টাকা", f"−৳{bn(_COST)}", WHITE),
                ("বিজ্ঞাপন", f"{bn(100)} টাকা বুস্টের সম্ভাব্য খরচ", f"−৳{bn(_AD)}", CYAN))
-LEDGER_REST = ("অবশিষ্ট", f"৳{bn(_SALES - _COST - _AD)}")
+LEDGER_REST = ("প্রাথমিক অবশিষ্ট", f"৳{bn(_SALES - _COST - _AD)}")   # "প্রাথমিক": what the voice says, and not a confirmed profit
 LEDGER_TITLE = "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ"
 LEDGER_NOTE = "অর্ডার বাতিল, প্যাকেজিং ও ডেলিভারির\nখরচ এখনো বাদ দেওয়া হয়নি।"   # two lines at 54 px; the card title already says "নমুনা হিসাব"
 CALC_X, CALC_Y, CALC_W = 70, 346, 940    # the whole group sits a little lower (sixteenth review)
