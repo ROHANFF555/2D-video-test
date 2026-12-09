@@ -85,10 +85,14 @@ scene.
   but the user's screenshot does not contain it, and nothing is added to the user's words. The
   three posts arrive one by one: post 1 in detail (the product photo on the left, the headline
   and the price on the right, the shop's address in a bar under them), then posts 2 and 3 as two
-  brief previews under it, one line each: the post's number and its headline (sixteenth pass:
-  the whole text of the two posts, set small beside each other, could not be read on a phone).
+  brief previews under it, two lines each: the post's number and its headline, then its price
+  and the shop's address, in the AI's own words (seventeenth pass: with the headline alone the
+  two posts looked as if the price and the address were missing from the AI's answer; the whole
+  text of the two posts, set small beside each other, could not be read on a phone).
   The whole prompt is set at 56 px, in five lines (sixteenth pass: 41 and 44 px were still too
-  small for the product, the price, the shop and the address), and the chat panel has no outline.
+  small for the product, the price, the shop and the address). The chat panel is a quiet navy
+  card and the prompt a plain dark card, neither outlined (seventeenth pass: the grey panel on
+  the navy background and the prompt's hairline read as too much border).
   No mouse cursor is drawn anywhere; a tap is a small ring.
 - The text is one family in two weights, Hind Siliguri SemiBold and Bold (`type_bn.py`,
   `assets/HindSiliguri-*.ttf`, SIL OFL 1.1 in `assets/OFL-HindSiliguri.txt`). SemiBold is used for
@@ -135,15 +139,20 @@ scene.
   finished moving before the new row starts to appear, so no row is ever drawn outside the card
   (fifteenth pass: the "অবশিষ্ট" strip showed below the edge for a few frames). The legend
   ("ইনবক্স", "নিশ্চিত অর্ডার") and the tag "উদাহরণ · নমুনা সংখ্যা" are set at 40 and 38 px
-  (sixteenth pass: 30 and 34 px were too small on a phone).
+  (sixteenth pass: 30 and 34 px were too small on a phone). The calculation card is 5 % larger
+  and the whole group sits 16 px lower, so that it is centred in the safe area (seventeenth
+  pass: it used to sit high in the frame); the bottom of the safe area stays empty.
 - The inbox, order and ledger figures are sample numbers and are labelled "উদাহরণ · নমুনা সংখ্যা".
+  They have no observation period behind them, so the chart does not say that the three posts
+  were watched for the same length of time (the sixteenth review asked for that line only if it
+  is true of real data).
   The orders are the ones that came before any boost, so the ledger is not a result of the boost:
   it is titled "নমুনা হিসাব: সম্ভাব্য মূল্য ও খরচ", shows under each label where the number comes
   from ("৫টি অর্ডার × ১০০ টাকা", "৫টি ব্যাগ × ৫০ টাকা", "১০০ টাকা বুস্টে") and calls the result
   "অবশিষ্ট", not profit. Its first number is the potential value of the confirmed orders, not
   money already taken (an order can still be cancelled), and the note under it says so: "অর্ডার
   বাতিল, প্যাকেজিং ও ডেলিভারির খরচ এখনো বাদ দেওয়া হয়নি।" (the thirteenth review's wording; the
-  title above already says "নমুনা হিসাব"). That note is set at 54 px in two lines, larger than the
+  title above already says "নমুনা হিসাব"). That note is set at 56 px in two lines, larger than the
   rows above it (sixteenth pass: 46 px was still too small), and the voice line rides on the
   card's lower edge while the card grows, 28-35 px under it, so the space between the card and the
   caption is never empty (sixteenth pass: the caption used to stay at the bottom of the frame,
