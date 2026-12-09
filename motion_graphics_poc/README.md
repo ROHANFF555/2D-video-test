@@ -95,7 +95,10 @@ scene.
   small for the product, the price, the shop and the address). The chat panel is a quiet navy
   card and the prompt a plain dark card, neither outlined (seventeenth pass: the grey panel on
   the navy background and the prompt's hairline read as too much border).
-  No mouse cursor is drawn anywhere; a tap is a small ring.
+  No mouse cursor is drawn anywhere; a tap is a small ring. The ripple of the tap on the send
+  button stays at the bottom of the panel, where the tap was, and is small enough to stay inside
+  the panel (nineteenth pass, after the review of the eighteenth: it used to travel up with the
+  prompt and fall across the address line for a few frames).
 - The text is one family in two weights, Hind Siliguri SemiBold and Bold (`type_bn.py`,
   `assets/HindSiliguri-*.ttf`, SIL OFL 1.1 in `assets/OFL-HindSiliguri.txt`). SemiBold is used for
   the large display text and for running text, Bold for numbers, chips and the headlines of the

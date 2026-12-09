@@ -626,6 +626,7 @@ TYPE_LINES = [(BUBBLE_KEY_LINES[0], BUBBLE_SIZE, WHITE, "bold", 0.04, 0.40),
               (BUBBLE_ROWS[1], BUBBLE_SIZE, (236, 236, 236), "semibold", 0.82, 1.00),
               (BUBBLE_ROWS[2], BUBBLE_SIZE, (236, 236, 236), "semibold", 1.02, 1.22)]
 SEND_T, MORPH_DUR = 1.30, 0.34                           # the prompt is sent ...
+SEND_BTN_X, SEND_BTN_BOTTOM = INNER_W - 70, 62           # the send button: from the card's left edge, and above its bottom edge
 POST_T = (1.74, 2.34, 2.94)                              # ... and the three posts arrive one by one
 ROW_H = 42
 REQ_Y = BUBBLE_Y + BUBBLE_H + 4
@@ -956,7 +957,7 @@ def scene_screen(t, shots):
             draw_typed(card, t)
         else:
             card.alpha_composite(BUBBLE, (0, 0))
-        btn_x, btn_y = INNER_W - 70, rh - 62
+        btn_x, btn_y = SEND_BTN_X, rh - SEND_BTN_BOTTOM
         comp(card, faded(SEND_BTN, 1 - smooth(km / 0.45)), btn_x - SEND_BTN.width // 2, btn_y - SEND_BTN.height // 2)
         # The composer sits at the bottom of the panel while the prompt is typed; when it is sent
         # it moves up to the top of the panel and becomes the prompt bubble.
@@ -965,9 +966,13 @@ def scene_screen(t, shots):
         put(img, card, cx, cy)
         tr = (t - SEND_T) / 0.4                            # tap on the send button
         if 0 < tr < 1:
+            # The ripple stays where the tap was, at the bottom of the panel, and is kept small
+            # enough to stay inside it. It used to travel with the prompt and fall across the
+            # address line while the prompt moved up (review of the eighteenth pass).
             fx, fd = new_layer()
-            bx, by = cx + (btn_x - INNER_W / 2), cy + (btn_y - rh / 2)
-            r = 46 + 70 * tr
+            bx = PANEL_X + INNER_X + SEND_BTN_X
+            by = PANEL_TOP + panel_h - BUBBLE_Y - SEND_BTN_BOTTOM
+            r = 46 + 24 * tr
             fd.ellipse((bx - r, by - r, bx + r, by + r), outline=WHITE + (int(235 * (1 - tr)),), width=8)
             img.alpha_composite(fx)
     return img
