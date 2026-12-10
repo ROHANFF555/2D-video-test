@@ -303,10 +303,11 @@ def note_number(size):
 
 
 @lru_cache(maxsize=64)
-def note_sprite(size):
-    """The whole card: its frame and its number."""
+def note_sprite(size, number_size=None):
+    """The whole card: its frame and its number. `number_size` draws the number larger than the
+    card's own scale would give it (no text of the video is set below 40 px)."""
     s = note_frame(size / NOTE_BASE).copy()
-    num = note_number(size)
+    num = note_number(number_size or size)
     s.alpha_composite(num, ((s.width - num.width) // 2, (s.height - num.height) // 2))
     return s
 
@@ -843,7 +844,7 @@ AFTER_SPRITES = (_plain("বুস্টের পরে", 48, LIME, "bold"), _p
 COLUMN_STAGGER = (0.0, 0.15, 0.35, 0.55)    # header, orders, what is left, the sum behind it
 CHEVRON = [(CX - 16, 700), (CX + 12, 722), (CX - 16, 744)]      # before -> after
 BRIDGE_TEXT, _BRIDGE_PAD = _plain(f"{bn(AD)} টাকা বুস্টে আরও {bn(EXTRA)}টি অর্ডার", 44, WHITE, "bold")
-BRIDGE_NOTE = note_sprite(30)
+BRIDGE_NOTE = note_sprite(30, 40)              # the card stays small; its "১০০" is set at 40 px like the rest
 _bridge_w = BRIDGE_NOTE.width + 18 + (BRIDGE_TEXT.width - 2 * _BRIDGE_PAD)
 BRIDGE_NOTE_X = CX - _bridge_w / 2 + BRIDGE_NOTE.width / 2
 BRIDGE_TEXT_CX = CX + _bridge_w / 2 - (BRIDGE_TEXT.width - 2 * _BRIDGE_PAD) / 2

@@ -83,7 +83,10 @@ everything to be corrected at once. The video is now 21.4 s long and has four sc
 - **Ask (16.8-21.4 s).** "১০০ টাকা? তুমি কোনটা করতে?" and the three options again; the button
   "১, ২ বা ৩ কমেন্টে বলো" arrives as the question ends. The voice ends at 20.69 s and the music's
   last chord lands at 20.85 s.
-- **Text and safe area.** No text is smaller than 40 px. The captions sit at y 1290, 67 % of the
+- **Text and safe area.** No text is smaller than 40 px; that was measured on the rendered frames
+  (the "১০০" on the small note card was 30 px and is now 40 px). The one exception in the code is
+  the 30 px placeholder for a missing product photo, which is not drawn as long as
+  `assets/screen/product_example.jpg` exists. The captions sit at y 1290, 67 % of the
   height. Everything is inside x 70-930, which leaves 150 px on the right for the Shorts buttons.
   The tag "উদাহরণ · নমুনা সংখ্যা" is at 16-19 % of the height, under the top icon bar.
 - **Voice.** Seven new `voice-02` lines (`outputs/tts100_line1.mp3` ... `tts100_line7.mp3`); the
