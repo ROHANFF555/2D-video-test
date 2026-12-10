@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add the five TTS lines (voice-01) and an optional music bed to the 100-taka draft.
+"""Add the seven TTS lines (voice-02) and an optional music bed to the 100-taka draft.
 
 The picture is copied bit-for-bit from outputs/short_100taka_draft.mp4; only an
 audio track is added. Nothing here is published.
@@ -8,8 +8,8 @@ audio track is added. Nothing here is published.
     .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --previews         # all three tracks
     .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --music assets/music/track2_lofi.wav
 
-Inputs : outputs/tts100_line1.mp3 ... tts100_line5.mp3   (TTS, voice-01)
-         outputs/short_100taka_draft.mp4                 (22.6 s, no audio)
+Inputs : outputs/tts100_line1.mp3 ... tts100_line7.mp3   (TTS, voice-02)
+         outputs/short_100taka_draft.mp4                 (21.4 s, no audio)
          assets/music/track*.wav                         (make_music.py, optional)
 
 Where each line starts and how long every scene is comes from timeline.py, which the
@@ -171,7 +171,7 @@ def dbfs(x):
 
 
 def build_voice(n):
-    """Place the five TTS lines (trimmed, long inner pauses tightened).
+    """Place the seven TTS lines (trimmed, long inner pauses tightened).
 
     Returns (mono voice at -17 LUFS, [(start, end), ...]).
     """

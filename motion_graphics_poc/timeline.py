@@ -2,32 +2,32 @@
 """Timing shared by render_100taka.py (picture) and mix_100taka_tts.py (sound), in seconds.
 
 Every scene length is a multiple of 0.1 s, so each scene is a whole number of frames at 30 fps.
+
+Twenty-second pass (the second "claude ai" review, 2026-12-10): the video is re-cut. The answer
+comes right after the twist, the end card is 1.0 s shorter and the last line ends 0.16 s before
+the final music hit. The seven voice lines are new (voice-02); their lengths after trimming are
+1.67, 1.99, 1.99, 3.12, 2.96, 4.09 and 3.79 s.
 """
 FPS = 30
 
-# (scene, length): hook | spend | screen | boost | ask
-# Twelfth pass (eleventh review): the hook is 0.2 s longer so the question and its three options
-# stay on screen; the screen scene is shorter (the three posts arrive while the line is spoken)
-# and the boost scene takes that time, so the chart is on screen for two seconds before the
-# calculation replaces it. The pauses between the voice lines are 0.5-0.6 s.
-# Fourteenth pass (thirteenth review): the ask scene is 0.8 s longer, so the closing question
-# holds for 1.7 s after the voice has finished (it was 0.9 s).
-# Fifteenth pass (fourteenth review): the hold is shortened again, to 1.1 s; the question now
-# appears in three steps with the voice, so it no longer needs the long hold to be read.
-SCENES = (("hook", 3.1), ("spend", 2.3), ("screen", 4.4), ("boost", 7.2), ("ask", 5.6))
-DURATION = round(sum(length for _, length in SCENES), 3)       # 22.6 s
+# (scene, length): hook | screen | boost (chart, then the calculation) | ask
+SCENES = (("hook", 6.0), ("screen", 3.3), ("boost", 7.5), ("ask", 4.6))
+DURATION = round(sum(length for _, length in SCENES), 3)       # 21.4 s
 
-# Where each of the five voice lines starts.
-# Line 1 ends at 2.89 s; line 2 starts with the spend scene. Line 3 (5.45-9.57 s) ends 0.23 s before
-# the screen scene does; line 4 starts 0.30 s into the boost scene (0.53 s after line 3) and ends
-# 0.49 s before that scene ends; line 5 starts 0.08 s into the ask scene (0.57 s after line 4) and
-# ends 0.49 s before the final music hit, 1.14 s before the end of the video.
-VOICE_START = (0.03, 3.10, 5.45, 10.10, 17.08)
+# Where each of the seven voice lines starts.
+#   1  ১০০ টাকা? কী করবে?                                  0.03-1.70   (hook)
+#   2  আমি হলে এখনই খরচ করতাম না।                           1.85-3.84   (hook)
+#   3  শুধু জেতা পোস্টে বুস্ট করতাম।                         4.00-5.99   (hook)
+#   4  আগে AI দিয়ে ফ্রি পোস্ট করে পরীক্ষা করতাম।              6.15-9.27   (screen)
+#   5  তারপর বেশি অর্ডার আসা পোস্টেই ১০০ টাকা দিতাম।          9.45-12.41  (boost: chart)
+#   6  বুস্টে আরও তিনটি অর্ডার এলে ১৪০ টাকা বেশি থাকে।        12.60-16.69 (boost: calculation)
+#   7  তুমি কোনটা করতে? এক, দুই বা তিন কমেন্টে বলো।           16.90-20.69 (ask)
+VOICE_START = (0.03, 1.85, 4.00, 6.15, 9.45, 12.60, 16.90)
 
 # The longest pause kept inside each line; a longer one is shortened to this.
-# Lines 1-4: the hook came back from TTS with a 0.7 s gap in the middle, and line 4 with a 0.45 s
-# one. Line 5: its natural 0.47 s pause between the question and "কমেন্টে বলো।" is kept.
-MAX_PAUSE = (0.20, 0.20, 0.20, 0.20, 0.45)
+# Line 7 came from TTS with a 0.45 s pause after the question and 0.3-0.45 s between the items of
+# the list; they are shortened to 0.25 s, which still leaves a beat after the question.
+MAX_PAUSE = (0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.25)
 
-# The music bed (make_music.py) lands its final hit here and rings out to DURATION (22.6 s).
-MUSIC_HIT = 21.95
+# The music bed (make_music.py) lands its final hit here and rings out to DURATION (21.4 s).
+MUSIC_HIT = 20.85
