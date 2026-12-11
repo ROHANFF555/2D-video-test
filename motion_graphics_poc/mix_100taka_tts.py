@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Add the seven TTS lines (voice-02) and an optional music bed to the 100-taka draft.
+"""Add the six TTS lines (voice-02) and an optional music bed to the 100-taka draft.
 
 The picture is copied bit-for-bit from outputs/short_100taka_draft.mp4; only an
 audio track is added. Nothing here is published.
@@ -8,9 +7,13 @@ audio track is added. Nothing here is published.
     .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --previews         # all three tracks
     .venv/bin/python motion_graphics_poc/mix_100taka_tts.py --music assets/music/track2_lofi.wav
 
-Inputs : outputs/tts100_line1.mp3 ... tts100_line7.mp3   (TTS, voice-02)
-         outputs/short_100taka_draft.mp4                 (21.4 s, no audio)
+Inputs : outputs/tts100_line1.mp3, tts100_hook_twist.mp3, tts100_line4.mp3,
+         tts100_boost_pick.mp3, tts100_boost_calc.mp3, tts100_line7.mp3   (TTS, voice-02)
+         outputs/short_100taka_draft.mp4                 (21.0 s, no audio)
          assets/music/track*.wav                         (make_music.py, optional)
+
+The files tts100_line2.mp3, tts100_line3.mp3, tts100_line5.mp3 and tts100_line6.mp3 belong to
+the previous cut (21.4 s) and are not used any more.
 
 Where each line starts and how long every scene is comes from timeline.py, which the
 renderer uses as well. MAX_PAUSE gives the longest pause kept inside each line; a longer
@@ -43,8 +46,12 @@ TMP.mkdir(exist_ok=True)
 
 SOURCE = OUT / "short_100taka_draft.mp4"
 
+# The six lines of the twenty-third pass, in the order of timeline.VOICE_START.
+VOICE_FILES = ("tts100_line1.mp3", "tts100_hook_twist.mp3", "tts100_line4.mp3",
+               "tts100_boost_pick.mp3", "tts100_boost_calc.mp3", "tts100_line7.mp3")
+
 PAD = 0.03           # audio kept before/after each voiced span
-MIN_GAP = 0.15       # the shortest pause allowed between two lines
+MIN_GAP = 0.10       # the shortest pause allowed between two lines (the hook's question and twist)
 VOICE_MONO_LUFS = -17.0   # equals -14 LUFS once the mono voice sits in both channels
 MIX_LUFS = -14.0
 CEILING = 0.89            # about -1 dBFS
@@ -171,7 +178,7 @@ def dbfs(x):
 
 
 def build_voice(n):
-    """Place the seven TTS lines (trimmed, long inner pauses tightened).
+    """Place the six TTS lines (trimmed, long inner pauses tightened).
 
     Returns (mono voice at -17 LUFS, [(start, end), ...]).
     """
@@ -179,7 +186,7 @@ def build_voice(n):
     place = []
     for i, start in enumerate(VOICE_START, 1):
         max_pause = MAX_PAUSE[i - 1] if isinstance(MAX_PAUSE, (tuple, list)) else MAX_PAUSE
-        clip = tighten(trim(decode(OUT / f"tts100_line{i}.mp3")), max_gap=max_pause)
+        clip = tighten(trim(decode(OUT / VOICE_FILES[i - 1])), max_gap=max_pause)
         a = int(start * SR)
         b = a + len(clip)
         if place and a / SR - place[-1][1] < MIN_GAP:

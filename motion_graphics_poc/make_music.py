@@ -9,17 +9,17 @@ copyright and can be reused, remixed and published without restriction.
     .venv/bin/python motion_graphics_poc/make_music.py --track 2    # one of them
     .venv/bin/python motion_graphics_poc/make_music.py --stats      # print stem levels
 
-Output (44.1 kHz, 16-bit stereo, 21.4 s each):
+Output (44.1 kHz, 16-bit stereo, 21.0 s each):
     assets/music/track1_upbeat.wav    ~120 BPM   bright, driving, tech / marketing
     assets/music/track2_lofi.wav       ~87 BPM   warm, relaxed lo-fi
     assets/music/track3_playful.wav   ~109 BPM   light, bouncy marimba
 
-Each track starts on the first frame and lands a final hit at MUSIC_HIT (20.85 s), right
-after the last spoken line, then rings out to silence at DURATION (21.4 s); both come
+Each track starts on the first frame and lands a final hit at MUSIC_HIT (20.45 s), right
+after the last spoken line, then rings out to silence at DURATION (21.0 s); both come
 from timeline.py. Every track is written for whole bars up to that hit: 11 bars
 (track 1), 8 bars (track 2) and 10 bars (track 3). Since the twenty-second pass the
 video is shorter, so each track now runs a little faster than its nominal tempo
-(about 127, 92 and 115 BPM against 120, 87 and 109). The same seed is used on every
+(about 129, 94 and 117 BPM against 120, 87 and 109). The same seed is used on every
 run, so the files are reproducible.
 
 The balance was set from measurements, not by ear: every track is checked with

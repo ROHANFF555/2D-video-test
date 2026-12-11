@@ -34,11 +34,11 @@ The current no-voice MP4 has timed Bengali captions representing the supplied re
 
 A high-contrast cold-open poses “১ পণ্য / ফ্রি AI → ৩টি হুক?”, then explicitly shows the AI prompt for a handmade notebook and three buyer angles. The next scene is labelled as AI draft hooks and displays the sample copy for gift, journaling and task-list audiences. The narration script and on-screen captions use the same sequence and wording. The final prompt “আপনার পণ্য কী? কমেন্টে বলুন।” invites a specific comment and the closing artwork echoes the first frame for a soft loop. The sample copy is illustrative, not a claim of sales results.
 
-## The 100-taka Short (21.4 s, with voice)
+## The 100-taka Short (21.0 s, with voice)
 
 `render_100taka.py` renders the "১০০ টাকা" Short: 1080x1920, 30 fps, H.264 at 8 Mbps, four scenes
-(hook, screen, boost, ask; 6.0, 3.3, 7.5 and 4.6 s) with burned-in Bengali captions.
-`mix_100taka_tts.py` adds the seven
+(hook, screen, boost, ask; 3.2, 3.3, 9.9 and 4.6 s) with burned-in Bengali captions.
+`mix_100taka_tts.py` adds the six
 `voice-02` lines and a music bed, ducks the music under the voice and normalises the mix to -14 LUFS.
 
 From the repository root:
@@ -52,12 +52,56 @@ From the repository root:
 Scene lengths, the start of every voice line and the longest pause kept inside each line live in
 `timeline.py`, which both scripts read.
 `make_music.py` synthesizes the three beds in `assets/music/`; each is written for whole bars
-up to `MUSIC_HIT` (20.85 s) and rings out to `DURATION` (21.4 s). `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
+up to `MUSIC_HIT` (20.45 s) and rings out to `DURATION` (21.0 s). `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
 retouches described below. The MP4s in `outputs/` are not checked into Git.
 
 ### What the video shows, and where it comes from
 
-#### The twenty-second pass (2026-12-10): the cut as it is now
+#### The twenty-third pass (2026-12-11): the cut as it is now
+
+The third "claude ai" review of the twenty-second pass (21.4 s) asked for five things, and the user
+asked for all of them at once. The video is now 21.0 s long and has six voice lines.
+
+- **Hook (0-3.2 s), 3.2 s instead of 6 s.** "১০০ টাকা?" is whole on the first frame, "কী করবে?"
+  follows word by word (0.86-1.04 s) and the three options as chips (1.10-1.30 s), so the question
+  is complete in the first 1.7 s, as the voice finishes it. The twist is on screen at 1.72 s,
+  "এখনই খরচ করতাম না", with "এখনই" in lime and underlined as it is spoken (1.80-3.19 s). The
+  answer line of the previous cut ("শুধু জেতা পোস্টে বুস্ট করতাম") has left the hook; the answer
+  comes back with the chart.
+- **Screen (3.2-6.5 s).** The prompt is typed in 0.5 s and sent; post 1 arrives in detail with a
+  larger photo (480x337 instead of 380x267), a 52 px headline and its price in two lines (48 and
+  64 px); posts 2 and 3 as two compact tiles. The shop's address is not shown any more (the
+  review: too much small text), and the note that the photo is an example is a 44 px pill on the
+  photo itself.
+- **Boost (6.5-16.4 s).** The chart carries three numbers, not six: the confirmed orders of the
+  three posts, 4, 1 and 0, in 120 px type; the messages are not shown. Post 1 is picked at 1.6 s
+  into the scene, the other two step back, and "সবচেয়ে বেশি" gives way to "১০০ টাকা বুস্ট" as the
+  voice says so. An amber notice says "নমুনা সংখ্যা". The calculation then stays about 1.8 s
+  longer than before (6.1 s; "৳১৪০ বেশি" is on screen for 2.8 s): the voice opens it with "ধরা যাক"
+  (suppose), the card carries the notice "নমুনা সংখ্যা · আসল ফলাফল নয়", and its last line says
+  "প্যাকেজিং ও ডেলিভারির খরচ বাদ". The banner breathes while the card is held.
+- **Ask (16.4-21.0 s).** "১০০ টাকা? তুমি কোনটা করতে?" and the three options again; the button
+  "১, ২ বা ৩ কমেন্টে বলো" arrives as the question ends. The voice ends at 20.29 s and the music's
+  last chord lands at 20.45 s. Over its 0.55 s ring-out the picture returns to the first frame of
+  the hook: the question, the options and the button leave, the dot grid of the hook comes back,
+  "ডিজিটাল মার্কেটিংয়ে" comes down with "১০০ টাকা?", and the last frame is the first frame of the
+  hook, so the Short loops without a jump.
+- **Text and safe area.** No text is smaller than 40 px; that was measured on sample frames
+  rendered by the script (229 calls, 77 unique, none shrunk to fit). The one exception in the code
+  is the 30 px placeholder for a missing product photo, which is not drawn as long as
+  `assets/screen/product_example.jpg` exists. The captions sit at y 1290, 67 % of the height.
+  Everything is inside x 70-930, which leaves 150 px on the right for the Shorts buttons.
+- **Voice.** Six `voice-02` lines: three new ones (`tts100_hook_twist.mp3`,
+  `tts100_boost_pick.mp3`, `tts100_boost_calc.mp3`) and three kept from the previous cut (lines 1,
+  4 and 7, under their old names). The script with its timings is in `voice_script_bn.md`. The
+  files have been measured, not listened to. The four lines of the previous cut that are no
+  longer used (`tts100_line2.mp3`, `tts100_line3.mp3`, `tts100_line5.mp3`, `tts100_line6.mp3`)
+  stay in `outputs/`.
+- The 100-taka minimum for a boost was not found on a Meta page: the pages found say that the
+  minimum varies by country, objective and currency. The user says that 100 taka works on their
+  page, so the video keeps that figure and claims nothing more.
+
+#### The twenty-second pass (2026-12-10)
 
 The second "claude ai" review of the twenty-first pass asked for a re-cut, and the user asked for
 everything to be corrected at once. The video is now 21.4 s long and has four scenes.
@@ -239,6 +283,6 @@ scene.
   and at the comma) shortened to 0.2 s.
 - The voice files have been measured (lengths, pauses, levels, position in the mix), not listened
   to. If a take sounds wrong, regenerate it and replace the file in `outputs/`.
-- The video is 21.4 s. The pauses between the seven lines are 0.15, 0.16, 0.16, 0.18, 0.19 and
-  0.21 s; the last line is spoken at 16.90-20.69 s, 0.16 s before the final music hit, and the
-  picture holds for 0.71 s after the voice has finished.
+- In the twenty-second pass the video was 21.4 s. The pauses between its seven lines were 0.15,
+  0.16, 0.16, 0.18, 0.19 and 0.21 s; the last line was spoken at 16.90-20.69 s, 0.16 s before the
+  final music hit, and the picture held for 0.71 s after the voice had finished.
