@@ -1,34 +1,42 @@
 #!/usr/bin/env python3
-"""Render the "১০০ টাকা" Short (twenty-third pass: the third "claude ai" review, 2026-12-11).
+"""Render the "১০০ টাকা" Short (twenty-sixth pass, 2026-12-11).
 
-Timeline (21.0 s, see timeline.py): hook 3.2 s | screen 3.3 s | boost 9.9 s | ask 4.6 s
+Timeline (21.4 s, see timeline.py): hook 4.6 s | screen 3.3 s | boost 8.9 s | ask 4.6 s
 
 Usage:
   python render_100taka.py                 # full draft with captions
                                           # -> ../outputs/short_100taka_draft.mp4
   python render_100taka.py --only-2d       # the 2D scenes only, no captions, no chat scene
                                           # -> ../outputs/short_100taka_2d.mp4
-  python render_100taka.py --only-hook     # the 3.2 s hook on its own
+  python render_100taka.py --only-hook     # the 4.6 s hook on its own
                                           # -> ../outputs/hook_100taka_2d.mp4
 
 Everything is 1080x1920, 30 fps, H.264 at 8 Mbps (YouTube's recommended upload bitrate for 1080p30),
 no audio; the voice is mixed by mix_100taka_tts.py.
 
-What the review asked for, and what is on screen now:
+What the user asked for on 2026-12-11, and what is on screen now:
 
-* The hook is 3.2 s, not 6 s. "১০০ টাকা? কী করবে?" is whole in the first 1.7 s, the three options
-  follow, and the twist "এখনই খরচ করতাম না" is on screen at 1.72 s. The answer line ("শুধু জেতা
-  পোস্টে বুস্ট করতাম") has left the hook; the answer comes back with the chart.
-* The chart carries three numbers, not six: the confirmed orders of the three posts (4, 1, 0) in
-  120 px type. The messages are not shown any more (post 2 had 8 messages and 1 order). Post 1 is
-  picked at 1.6 s, the other two step back, and "সবচেয়ে বেশি" gives way to "১০০ টাকা বুস্ট" as the
-  voice says so.
-* The calculation stays about 1.8 s longer (6.1 s). The voice now opens it with "ধরা যাক"
-  (suppose), and an amber notice says "নমুনা সংখ্যা · আসল ফলাফল নয়"; the chart carries the same
-  notice in short, "নমুনা সংখ্যা".
-* The small text is larger (44-48 px instead of 40-42 px), the shop's address is not shown, and
-  the main post is larger: photo 480x337, headline 52 px, price 64 px. The note that the product
-  photo is an example is now a pill on the photo itself.
+* The first voice line says the whole question, "ডিজিটাল মার্কেটিংয়ে ১০০ টাকা? কী করবে?" (3.0 s),
+  so the hook is 4.6 s. The headline is whole on the first frame and moves up while the voice says
+  "ডিজিটাল মার্কেটিংয়ে"; the question and the three options follow; the twist "এখনই খরচ করতাম না"
+  is on screen at 3.07 s. The twist appears in its place - it does not come up from below - and
+  stays until the hook ends.
+* The calculation is a half-height card (400 px, not 810 px) shown in two parts. Part 1: before
+  the boost 4 orders leave ৳320, and the boost is assumed to bring 3 more orders. When the voice
+  has done with it, part 1 is wiped and part 2 comes in: 7 orders leave ৳460, "৳১৪০ বেশি", and
+  what this example does not count.
+* No still holds. The card no longer waits after the voice has finished, and every word of the
+  voice has something moving on screen while it is spoken: the headline swells on "১০০ টাকা",
+  the twist lights up word by word, the three posts arrive on "পোস্ট করে" and are looked at in
+  turn on "পরীক্ষা করতাম", the chart's numbers count up, its pill swells and its frame ripples
+  on "বুস্ট" and once more on "করতাম", the three assumed orders pop in on "তিনটি" and hop on
+  "অর্ডার", and a light sweeps over "৳১৪০ বেশি" before it swells on "বেশি". A frame-by-frame
+  scan of the rendered MP4 finds no stretch of 0.3 s or more without change; the longest stretch
+  with almost no change is two frames (twenty-fifth and twenty-sixth passes: the posts arrive
+  closer together, the bridge between the two parts of the calculation comes 0.07 s earlier and
+  the sweep over the banner starts 0.07 s earlier).
+* The chart carries three numbers (4, 1, 0 orders) in 120 px type with the amber notice
+  "নমুনা সংখ্যা"; the calculation carries "নমুনা সংখ্যা · আসল ফলাফল নয়".
 * The last 0.55 s return to the first frame of the hook (same background, same place for
   "১০০ টাকা?"), so the Short loops without a jump.
 
@@ -325,7 +333,7 @@ def note_sprite(size, number_size=None):
     return s
 
 
-# ----------------------------------------------------------------------------- hook (0-3.2 s)
+# ----------------------------------------------------------------------------- hook (0-4.6 s)
 MARK_GAP = 16            # space between the ink of a word and its "?" (the review asked for a tight "টাকা?")
 L1_Y, BIG_Y, Q_Y, CHIPS_Y = 365, 545, 770, 915
 BIG_SIZE, MARK_SIZE = 196, 186                 # "১০০ টাকা?" is 842 px wide: inside x = 70..930
@@ -379,28 +387,64 @@ HOOK_CHIP_X = [_chip_x + sum(c.width + _chip_gap for c in HOOK_CHIPS[:i]) + HOOK
 # The twist, as the voice says it: "এখনই" is the word that matters, so it is lime and underlined.
 TWIST_SIZE = 92
 TWIST_Y = 1085
-TWIST, _TWIST_PAD, _TWIST_SPANS = line_sprite((("এখনই ", LIME), ("খরচ করতাম না", WHITE)), TWIST_SIZE, "bold")
+TWIST, _TWIST_PAD, _TWIST_SPANS = line_sprite((("এখনই ", LIME), ("খরচ ", WHITE), ("করতাম ", WHITE), ("না", WHITE)), TWIST_SIZE, "bold")
 
-# The voice: line 1 says "১০০ টাকা?" 0.03-0.83 s and "কী করবে?" 1.03-1.63 s; line 2 (1.80 s) says
-# "এখনই" 0.02-0.42, "খরচ" 0.47-0.70, "করতাম" 0.74-1.19 and "না" 1.20-1.35.
-HEAD_RISE, HEAD_RISE_T, HEAD_RISE_DUR = 420, 0.35, 0.55   # the headline starts in the middle of the frame and moves up
-Q_T = (0.86, 0.95, 1.04)             # কী, করবে, ? (the voice reaches them at 1.03 s)
-CHIP_T = (1.10, 1.20, 1.30)          # the three options, one after the other
-TWIST_T = VOICE_T["hook"][1] - 0.08  # 1.72: the twist is on screen just before the voice says it
+# The voice: line 1 (3.00 s) says "ডিজিটাল মার্কেটিংয়ে" 0.01-1.31, "১০০ টাকা?" 1.48-2.26 and
+# "কী করবে?" 2.44-2.97 s; line 2 (1.39 s) says "এখনই" 0.02-0.42, "খরচ" 0.47-0.70, "করতাম" 0.74-1.19
+# and "না" 1.20-1.35.
+HEAD_RISE, HEAD_RISE_T, HEAD_RISE_DUR = 420, 0.45, 1.00   # the headline starts in the middle of the frame and moves up
+BIG_BUMP_T = 1.48                  # ... and swells as the voice says "১০০ টাকা?" (1.51-2.26 s)
+Q_T = (2.28, 2.37, 2.46)             # কী, করবে, ? (the voice reaches them at 2.47 s)
+CHIP_T = (2.54, 2.64, 2.74)          # the three options, one after the other
+TWIST_T = VOICE_T["hook"][1] - 0.06  # 3.07: the twist is on screen just before the voice says it
 TWIST_UL_T = VOICE_T["hook"][1] + 0.02      # "এখনই" is underlined as it is spoken
+TWIST_WORD_T = tuple(VOICE_T["hook"][1] + d for d in (0.02, 0.47, 0.74, 1.18))   # each word lights up and swells as it is spoken
+
+
+def put_big(img, s, y, wobble=0.0):
+    """"১০০ টাকা?" as one unit, scaled about its centre: the gap before the "?" stays as tight as at full size."""
+    put(img, scaled(HOOK_BIG, s), CX + (BIG_CX - CX) * s, y)
+    put(img, scaled(rotated(HOOK_MARK, wobble), s), CX + (BIG_MARK_CX - CX) * s, y + (BIG_MARK_CY - BIG_Y) * s)
+
+
+def put_line_words(img, sprite, spans, pad, cx, cy, scales, alphas, alpha=1.0):
+    """A line drawn word by word, so that each word can swell and light up on its own.
+    `spans` holds the (x0, x1) of the ink of each word inside the sprite (line_sprite)."""
+    left = cx - sprite.width / 2
+    for (x0, x1), s, a in zip(spans, scales, alphas):
+        box = (max(0, int(x0 - pad)), 0, min(sprite.width, int(x1 + pad)), sprite.height)
+        word = sprite.crop(box)
+        if a < 0.999:
+            word = faded(word, a)
+        if abs(s - 1) > 1e-3:
+            word = scaled(word, s)
+        m, c = (x0 + x1) / 2, (box[0] + box[2]) / 2           # the word's centre, and the centre of its piece
+        put(img, word, left + c + (m - c) * s, cy, alpha)
+
+
+def shine(sprite, k, width=44, strength=95):
+    """A soft band of light that sweeps across a pill from left to right (k: 0 -> 1)."""
+    if not 0 < k < 1:
+        return sprite
+    w, h = sprite.size
+    yy, xx = np.mgrid[0:h, 0:w]
+    c = -width + (w + 2 * width) * k + (yy - h / 2) * 0.45
+    band = np.clip(1 - np.abs(xx - c) / width, 0, 1)
+    light = Image.new("RGBA", (w, h), (255, 255, 255, 255))
+    light.putalpha(ImageChops.multiply(Image.fromarray((band * strength).astype(np.uint8), "L"), sprite.getchannel("A")))
+    return Image.alpha_composite(sprite, light)
 
 
 def scene_hook(t):
-    """“১০০ টাকা? কী করবে?” - the headline is whole on the first frame; the question and the three
-    options follow; the twist “এখনই খরচ করতাম না” is on screen at 1.72 s."""
+    """“ডিজিটাল মার্কেটিংয়ে ১০০ টাকা? কী করবে?” - the headline is whole on the first frame; the question
+    and the three options follow; the twist “এখনই খরচ করতাম না” is on screen at 3.07 s."""
     img = background(t, "dots")
     # The first line starts at 80 % opacity, not lower: the first frame is also the cover of the
     # Short, and it used to be dim there (review of the twentieth pass). The end card returns to
     # exactly this frame, so the Short loops without a jump.
     rise = HEAD_RISE * (1 - ease_io((t - HEAD_RISE_T) / HEAD_RISE_DUR))   # ... in the middle of the frame, then it makes room
     put(img, HOOK_L1, CX, L1_Y + rise, 0.80 + 0.20 * clamp01(t / 0.08))
-    put(img, HOOK_BIG, BIG_CX, BIG_Y + rise)
-    put(img, rotated(HOOK_MARK, 2 * math.sin(math.tau * t / 1.3)), BIG_MARK_CX, BIG_MARK_CY + rise)
+    put_big(img, 1 + bump(t, BIG_BUMP_T, dur=0.62, amp=0.05), BIG_Y + rise, 2 * math.sin(math.tau * t / 1.3))
 
     for i, sprite in enumerate(_q_sprites):              # the question, word by word
         a = clamp01((t - Q_T[i]) / 0.12)
@@ -416,20 +460,23 @@ def scene_hook(t):
         if k > 0:
             put(img, scaled(chip, k), HOOK_CHIP_X[i], CHIPS_Y + 5 * math.sin(math.tau * t / 1.4 - i * 0.9))
 
-    a = smooth((t - TWIST_T) / 0.28)                     # the twist, as one line
+    a = smooth((t - TWIST_T) / 0.16)                     # the twist, in its place: it does not come up from below
     if a > 0:
-        put(img, TWIST, CX, TWIST_Y + 26 * (1 - a), a)
-    u = smooth((t - TWIST_UL_T) / 0.30)
-    if u > 0:                                            # the line under "এখনই"
-        d = ImageDraw.Draw(img)
-        x0 = CX - TWIST.width / 2 + _TWIST_SPANS[0][0]
-        x1 = CX - TWIST.width / 2 + _TWIST_SPANS[0][1]
-        y = TWIST_Y + TWIST.height / 2 - _TWIST_PAD + 14
-        d.line((x0, y, x0 + (x1 - x0) * u, y), fill=LIME + (255,), width=8)
+        base = 0.94 + 0.06 * pop(clamp01((t - TWIST_T) / 0.26))
+        scales = [base * (1 + 0.07 * math.sin(math.pi * clamp01((t - tw) / 0.30)) * (t > tw)) for tw in TWIST_WORD_T]
+        put_line_words(img, TWIST, _TWIST_SPANS, _TWIST_PAD, CX, TWIST_Y, scales,
+                       [0.5 + 0.5 * smooth((t - tw) / 0.14) for tw in TWIST_WORD_T], a)
+        u = smooth((t - TWIST_UL_T) / 0.30)
+        if u > 0:                                        # the line under "এখনই", as it is spoken
+            d = ImageDraw.Draw(img)
+            m = -TWIST.width / 2 + sum(_TWIST_SPANS[0]) / 2                 # the word's centre, from the line's centre
+            x0, x1 = (m + (-TWIST.width / 2 + x - m) * scales[0] for x in _TWIST_SPANS[0])
+            y = TWIST_Y + (TWIST.height / 2 - _TWIST_PAD + 14) * scales[0]
+            d.line((CX + x0, y, CX + x0 + (x1 - x0) * u, y), fill=LIME + (255,), width=8)
     return img
 
 
-# ----------------------------------------------------------------------------- screen (6.0-9.3 s)
+# ----------------------------------------------------------------------------- screen (4.6-7.9 s)
 SCREEN_DIR = ROOT.parent / "assets" / "screen"
 PRODUCT_REAL = SCREEN_DIR / "product_real.jpg"            # the shop's own product photo, when it is added
 PRODUCT_EXAMPLE = SCREEN_DIR / "product_example.jpg"      # AI-generated example photo (labelled on screen)
@@ -450,9 +497,14 @@ TYPE_LINES = [(BUBBLE_KEY_LINES[0], BUBBLE_SIZE, WHITE, "bold", 0.02, 0.26),
               (BUBBLE_KEY_LINES[1], BUBBLE_SIZE, WHITE, "bold", 0.26, 0.54)]
 SEND_T, MORPH_DUR = 0.62, 0.30                           # the prompt is sent after half a second of typing
 SEND_BTN_X, SEND_BTN_BOTTOM = INNER_W - 70, 60           # the send button: from the card's left edge, and above its bottom edge
-# The voice (line 4, 3.12 s) says "আগে AI দিয়ে" 0.0-1.32 s, "ফ্রি পোস্ট করে" 1.47-2.24 s,
-# "পরীক্ষা করতাম" 2.32-3.12 s.
-POST_T = (1.00, 1.40, 1.80)                              # the three posts arrive, the first as the voice says "AI দিয়ে"
+# The voice (line 3, 3.12 s), in seconds into the clip, read from the bursts of the sound (the
+# file was measured, not listened to): "আগে" 0.02-0.28, "AI" 0.30-0.46, "দিয়ে" 0.48-0.70,
+# "ফ্রি" 0.68-0.84, "পোস্ট" 0.86-1.28, "করে" 1.48-1.66, "পরীক্ষা" 1.76-2.22, "করতাম" 2.32-3.08.
+POST_T = (1.00, 1.33, 1.66)                              # the three posts arrive as the voice says "পোস্ট করে"
+BOUNCE_T = tuple(VOICE_T["screen"][0] + d for d in (1.47, 1.72, 1.97))   # ... each gives a small bounce as it says "ফ্রি পোস্ট করে"
+BOUNCE_DUR = 0.30
+TEST_T = tuple(VOICE_T["screen"][0] + d for d in (2.27, 2.55, 2.83))   # ... and is looked at in turn as it says "পরীক্ষা করতাম"
+TEST_DUR = 0.28
 POST_GAP = 8
 PHOTO_W, PHOTO_IMG_H = 480, 337                          # the product photo of post 1 (the third review: a larger main post)
 PHOTO_LABEL = "উদাহরণ ছবি"                              # the pill on the photo, when the photo is the example
@@ -649,10 +701,20 @@ def scene_screen(t, shots):
     if km >= 1:                                             # the prompt, once it has been sent
         panel.alpha_composite(BUBBLE, (INNER_X, BUBBLE_Y))
     if grow[0] > 0:                                         # post 1 in detail ...
-        comp(panel, faded(post1, grow[0]), INNER_X, y_post + 36 * (1 - grow[0]))
+        k = 1 + bump(t, BOUNCE_T[0], dur=BOUNCE_DUR, amp=0.045)
+        put(panel, scaled(post1, k), INNER_X + post1.width / 2, y_post + post1.height / 2 + 36 * (1 - grow[0]), grow[0])
     for i, p, px in ((1, post2, INNER_X), (2, post3, INNER_X + post2.width + TILE_GAP)):   # ... then posts 2 and 3, side by side
         if grow[i] > 0:
-            comp(panel, faded(p, grow[i]), px, y_prev + 14 * (1 - grow[i]))
+            k = 1 + bump(t, BOUNCE_T[i], dur=BOUNCE_DUR, amp=0.045)
+            put(panel, scaled(p, k), px + p.width / 2, y_prev + p.height / 2 + 14 * (1 - grow[i]), grow[i])
+    for i, (px, py, pw, ph) in enumerate(((INNER_X, y_post, post1.width, post1.height),
+                                          (INNER_X, y_prev, post2.width, TILE_H),
+                                          (INNER_X + post2.width + TILE_GAP, y_prev, post3.width, TILE_H))):
+        k = math.sin(math.pi * clamp01((t - TEST_T[i]) / TEST_DUR)) if t > TEST_T[i] else 0.0
+        if k > 0.01:                                       # each post is looked at in turn: a lime outline that comes and goes
+            ol = Image.new("RGBA", (pw + 12, ph + 12), (0, 0, 0, 0))
+            ImageDraw.Draw(ol).rounded_rectangle((1, 1, pw + 10, ph + 10), radius=28, outline=LIME + (int(255 * k),), width=5)
+            panel.alpha_composite(ol, (px - 6, py - 6))
     mask = Image.new("L", (PANEL_W, panel_h), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, PANEL_W - 1, panel_h - 1), radius=34, fill=255)
     panel.putalpha(ImageChops.multiply(panel.getchannel("A"), mask))
@@ -695,7 +757,7 @@ def screen_last_frame(shots):
     return _SCREEN_LAST[id(shots)]
 
 
-# ----------------------------------------------------------------------------- boost (6.5-16.4 s)
+# ----------------------------------------------------------------------------- boost (7.9-16.8 s)
 DISSOLVE_T = 0.24                      # the posts of the last scene dissolve into this chart
 # Sample numbers, not a real result. The table keeps both counts for the record, messages and
 # confirmed orders, but the chart shows the orders only (the third review asked for fewer, larger
@@ -713,27 +775,39 @@ BAR_W = 150
 NUM_GAP = 12                           # between the top of a bar and the number above it
 NUM_SIZE = 120                         # the three numbers of the chart
 PILL_Y = 486                           # the pills above post 1: "সবচেয়ে বেশি", then "১০০ টাকা বুস্ট"
-GROW_T = (0.15, 0.45, 0.75)            # step 1: the posts go out one by one, their bars grow from the baseline
-GROW_DUR = 0.50
-# The voice: line 4 (0.15 s into the scene, 3.64 s) says "শুধু বেশি অর্ডার আসা" 0.00-1.40,
-# "পোস্টেই" 1.47-1.94, "১০০" 2.05-2.44, "টাকা" 2.48-2.70, "দিয়ে" 2.71-2.90, "বুস্ট" 2.91-3.17,
-# "করতাম" 3.22-3.61. Line 5 (3.94 s, 4.78 s) says "ধরা যাক" 0.03-0.58, "বুস্টে" 0.86-1.22,
-# "আরও" 1.27-1.40, "তিনটি" 1.55-1.82, "অর্ডার" 1.97-2.63, "এলে" 2.64-2.96, "১৪০" 3.15-3.96,
-# "টাকা" 3.99-4.23, "বেশি" 4.24-4.44, "থাকে" 4.47-4.74.
-SEL_T = VOICE_T["boost"][0] + 1.42     # step 2: post 1 is picked as the voice says "পোস্টেই"
+GROW_T = (0.15, 0.45, 0.75)            # step 1: the posts go out one by one, their bars grow from the baseline ...
+GROW_DUR = (0.70, 0.55, 0.30)          # ... and the numbers above them count up
+# The voice, in seconds into each clip, read from the bursts of the sound (the files were
+# measured, not listened to). Line 4 (0.15 s into the scene, 3.64 s) says "শুধু" 0.04-0.30,
+# "বেশি" 0.32-0.58, "অর্ডার" 0.60-0.76, "আসা" 0.78-1.00, "পোস্টেই" 1.02-1.40, "১০০" 1.48-1.68,
+# "টাকা" 1.74-1.94, "দিয়ে" 2.06-2.70, "বুস্ট" 2.72-3.30, "করতাম" 3.44-3.62. Line 5 (3.94 s,
+# 4.78 s) says "ধরা যাক" 0.03-0.58, "বুস্টে" 0.84-1.40, "আরও" 1.54-1.82, "তিনটি" 1.98-2.34,
+# "অর্ডার" 2.36-2.62, "এলে" 2.64-2.96, "১৪০" 3.16-3.96, "টাকা" 4.00-4.20, "বেশি" 4.24-4.44,
+# "থাকে" 4.48-4.74.
+SEL_T = VOICE_T["boost"][0] + 0.77     # step 2: post 1 is picked as the voice says "আসা পোস্টেই"
 SEL_FADE = 0.45
 CHECK_T, CHECK_DUR = SEL_T + 0.25, 0.45   # ... its check mark pops a moment later
-MOST_T = SEL_T + 0.10                  # ... and it is named the one with the most orders
-NOTE_T = VOICE_T["boost"][0] + 2.00    # the 100 taka goes to post 1 as the voice says "১০০"
-BOOST_T = VOICE_T["boost"][0] + 2.88    # ... and pulses as it says "বুস্ট"
-CALC_T = VOICE_T["boost"][1] - 0.10    # step 3: the chart leaves, the before/after calculation takes its place
-BEFORE_T = CALC_T + 0.15               # ... the notice and the column "বুস্টের আগে", as the voice says "ধরা যাক"
-BRIDGE_T = CALC_T + 0.93               # ... what the boost is assumed to bring, as it says "বুস্টে"
-BRIDGE_BUMP_T = CALC_T + 1.65          # ... whose words swell as it says "তিনটি অর্ডার"
-AFTER_T = CALC_T + 2.70                # ... the column "বুস্টের পরে", as it says "এলে"
-BANNER_T = CALC_T + 3.22               # ... ৳140 more, as it says "১৪০"
+MOST_T = SEL_T + 0.08                  # ... and it is named the one with the most orders
+NOTE_T = VOICE_T["boost"][0] + 1.59    # the 100 taka goes to post 1 as the voice says "১০০"
+SHINE_T, SHINE_DUR = NOTE_T + 0.32, 0.70   # ... a light sweeps over the pill while it says "টাকা দিয়ে" ...
+BOOST_T = VOICE_T["boost"][0] + 2.66    # ... the pill swells and the frame ripples as it says "বুস্ট"
+RIPPLE_DUR = 0.86
+DONE_T, DONE_DUR = VOICE_T["boost"][0] + 3.40, 0.34   # ... and both move once more as it says "করতাম"
+CALC_T = VOICE_T["boost"][1] - 0.10    # step 3: the chart leaves, the calculation takes its place
+BEFORE_T = CALC_T + 0.12               # ... part 1, the column "বুস্টের আগে", as the voice says "ধরা যাক"
+BRIDGE_T = CALC_T + 0.86               # ... what the boost is assumed to bring, as it says "বুস্টে"
+BRIDGE2_T = CALC_T + 1.56              # ... "আরও ৩টি অর্ডার", as it says "আরও"
+BAGS_T = tuple(CALC_T + d for d in (2.00, 2.12, 2.24))        # ... the three orders pop in as it says "তিনটি"
+BAGS_HOP_T = tuple(CALC_T + d for d in (2.46, 2.56, 2.66))    # ... and hop as it says "অর্ডার"
+BAGS_HOP_DUR = 0.24
+WIPE_T = CALC_T + 2.86                 # ... part 1 is wiped as the voice says "এলে" ...
+WIPE_DUR = 0.26
+PART2_T = CALC_T + 3.04                # ... and part 2 comes in for "১৪০"
+AFTER_T = PART2_T                      # ... the column "বুস্টের পরে"
+BANNER_T = CALC_T + 3.25               # ... ৳140 more, as it says "১৪০"
+FOOT_T = CALC_T + 3.62                 # ... what this example does not count
+BANNER_SHINE_T, BANNER_SHINE_DUR = CALC_T + 3.89, 0.42   # ... a light sweeps over the banner as it says "টাকা" ...
 BANNER_PULSE_T = CALC_T + 4.34         # ... and the banner swells as it says "বেশি"
-FOOT_T = CALC_T + 3.95                 # ... and what this example does not count
 # The sample calculation for post 1. A bag sells at 200 taka and costs the shop 120; the 100 taka
 # is the boost. Before the boost the post has 4 orders: 4 x 200 - 4 x 120 = 320. If the boost brings
 # 3 more orders (an assumption, not a result), 7 orders leave 7 x 200 - 7 x 120 - 100 = 460, which
@@ -745,12 +819,28 @@ _BEFORE = _ORDERS * (PRICE - COST)
 _AFTER_ORDERS = _ORDERS + EXTRA
 _AFTER = _AFTER_ORDERS * (PRICE - COST) - AD
 assert (_BEFORE, _AFTER, _AFTER - _BEFORE) == (320, 460, 140)
-CALC_X, CALC_Y, CALC_W, CALC_H = X0, 396, X1 - X0, 810      # the card: y 396..1206
-COL_L, COL_R = 280, 720
-ROW_Y = {"strip": 449, "price": 528, "head": 612, "orders": 692, "sum": 786, "line": 864,
-         "bridge": 948, "banner": 1068, "foot": 1164}       # the rows of the card, by their centre
-BRIDGE_H = 90
+# The card is half as tall as in the last pass (400 px, not 810 px) and is shown in two parts:
+# the numbers stand in the left column, what the boost does in the right one.
+CALC_X, CALC_Y, CALC_W, CALC_H = X0, 560, X1 - X0, 400      # the card: y 560..960
+CALC_TITLE_Y, CALC_TOP_Y = 440, 520                          # the title and the price line, above the card
+COL_L, COL_R = 280, 705
+ROW_Y = {"notice": 619, "head": 702, "orders": 764, "sum": 849, "line": 920}   # the rows of the card, by their centre
+ROW_MID = (ROW_Y["head"] + ROW_Y["line"]) / 2                # the right column is centred on the middle of the rows
+FOOT_Y = CALC_Y + CALC_H + 45                                # the note under the card
+BRIDGE_BOX = None                             # the assumption, in the right column: set where its content is known
 _NUM_INK_H = max(measure(bn(v), NUM_SIZE, "bold")[1] for v in ORDERS)
+
+
+def make_bag_icon(size=50, color=LIME):
+    """A shopping bag, drawn: one of the orders the boost is assumed to bring."""
+    s = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(s)
+    half = size * 0.39
+    top = size * 0.34
+    d.arc((size / 2 - size * 0.2, size * 0.06, size / 2 + size * 0.2, top + size * 0.28), 180, 360,
+          fill=color + (255,), width=max(3, round(size * 0.09)))
+    d.rounded_rectangle((size / 2 - half, top, size / 2 + half, size - 3), radius=size * 0.12, fill=color + (255,))
+    return s
 
 
 def make_notice(text, size):
@@ -798,7 +888,7 @@ SAMPLE_TAG = make_notice("নমুনা সংখ্যা", 44)
 GROUP_LABELS = [text_sprite(f"পোস্ট {bn(i + 1)}", 48, WHITE, "bold", shadow=False)[0] for i in range(3)]
 MOST_PILL = make_chip("সবচেয়ে বেশি", 44, BG, LIME + (255,), None, pad_x=26, h=80)
 BOOST_PILL = make_chip(f"{bn(AD)} টাকা বুস্ট", 48, BG, LIME + (255,), None, pad_x=28, h=88)
-# The calculation: the notice, the price line, the two columns, the bridge, the banner and the note.
+# The calculation: the notice, the price line, one column of numbers for each part, the banner and the note.
 CALC_TITLE, _CALC_TITLE_PAD, _ = line_sprite((("বুস্টের হিসাব", CYAN),), 48, "bold", shadow=False)
 SAMPLE_STRIP = make_notice("নমুনা সংখ্যা · আসল ফলাফল নয়", 46)
 CALC_TOP, _ = _plain(f"ব্যাগের দাম {bn(PRICE)} টাকা · খরচ {bn(COST)} টাকা", 46, SOFT)
@@ -807,15 +897,34 @@ BEFORE_SPRITES = (_plain("বুস্টের আগে", 48, CYAN, "bold"), _
 AFTER_SPRITES = (_plain("বুস্টের পরে", 48, LIME, "bold"), _plain(f"{bn(_AFTER_ORDERS)}টি অর্ডার", 56, WHITE, "bold"),
                  _plain(f"৳{bn(_AFTER)}", 104, LIME, "bold"),
                  _plain(f"{bn(_AFTER_ORDERS * PRICE)} − {bn(_AFTER_ORDERS * COST)} − {bn(AD)}", 46, SOFT))
-COLUMN_STAGGER = (0.0, 0.15, 0.35, 0.55)    # header, orders, what is left, the sum behind it
+COLUMN_STAGGER = ((0.0, 0.13, 0.28, 0.48), (0.0, 0.10, 0.16, 0.34))   # header, orders, what is left, the sum behind it: part 1, part 2
 COLUMN_ROWS = ("orders", "sum", "line")
-CHEVRON = [(CX - 16, 764), (CX + 12, 786), (CX - 16, 808)]      # before -> after
-BRIDGE_TEXT, _BRIDGE_PAD = _plain(f"{bn(AD)} টাকা বুস্টে আরও {bn(EXTRA)}টি অর্ডার", 46, WHITE, "bold")
 BRIDGE_NOTE = note_sprite(30, 40)              # the card stays small; its "১০০" is set at 40 px like the rest
-_bridge_w = BRIDGE_NOTE.width + 18 + (BRIDGE_TEXT.width - 2 * _BRIDGE_PAD)
-BRIDGE_NOTE_X = CX - _bridge_w / 2 + BRIDGE_NOTE.width / 2
-BRIDGE_TEXT_CX = CX + _bridge_w / 2 - (BRIDGE_TEXT.width - 2 * _BRIDGE_PAD) / 2
-BANNER = make_chip(f"৳{bn(_AFTER - _BEFORE)} বেশি", 80, BG, LIME + (255,), None, pad_x=48, h=108)
+BRIDGE_T1, _ = _plain("টাকা বুস্টে", 46, WHITE, "bold")     # the note in front of it is the "১০০" of this line
+BRIDGE_L2, _ = _plain(f"আরও {bn(EXTRA)}টি অর্ডার", 46, WHITE, "bold")
+BRIDGE_PAD, BRIDGE_NOTE_GAP = 26, 12
+
+
+def _ink(sprite):
+    """(left, right, offset) of what is drawn inside a sprite: the offset is the ink's centre
+    from the sprite's centre."""
+    left, _top, right, _bottom = sprite.getchannel("A").getbbox()
+    return left, right, (left + right) / 2 - sprite.width / 2
+
+
+_t1_l, _t1_r, _t1_off = _ink(BRIDGE_T1)
+_l2_l, _l2_r, _l2_off = _ink(BRIDGE_L2)
+_bridge_ink_w = max(BRIDGE_NOTE.width + BRIDGE_NOTE_GAP + (_t1_r - _t1_l), _l2_r - _l2_l)
+BRIDGE_BOX = (COL_R - _bridge_ink_w / 2 - BRIDGE_PAD, ROW_Y["head"] - 8, COL_R + _bridge_ink_w / 2 + BRIDGE_PAD, ROW_Y["line"] + 8)
+_bridge_x0 = BRIDGE_BOX[0] + BRIDGE_PAD                    # the left edge of what is drawn
+BRIDGE_NOTE_X = _bridge_x0 + BRIDGE_NOTE.width / 2
+BRIDGE_T1_X = _bridge_x0 + BRIDGE_NOTE.width + BRIDGE_NOTE_GAP + (_t1_r - _t1_l) / 2 - _t1_off     # the sprites' centres
+BRIDGE_L2_X = _bridge_x0 + (_l2_r - _l2_l) / 2 - _l2_off
+BRIDGE_NOTE_Y = BRIDGE_T1_Y = ROW_MID - 58
+BRIDGE_L2_Y = ROW_MID - 2
+BAG_ICON = make_bag_icon(50)                 # the three orders the boost is assumed to bring
+BAGS_Y, BAG_GAP = ROW_MID + 64, 78
+BANNER = make_chip(f"৳{bn(_AFTER - _BEFORE)} বেশি", 72, BG, LIME + (255,), None, pad_x=36, h=100)
 FOOT_TEXT, _FOOT_PAD = _plain("প্যাকেজিং ও ডেলিভারির খরচ বাদ", 46, SOFT)
 FOOT_ICON = make_info_icon(46)
 _foot_w = FOOT_ICON.width + 12 + (FOOT_TEXT.width - 2 * _FOOT_PAD)
@@ -830,7 +939,8 @@ def chart_layer(t):
     sel = smooth((t - SEL_T) / SEL_FADE)                 # step 2: post 1 is picked
     d.line((PLOT_L, BASE_Y, PLOT_R, BASE_Y), fill=(70, 96, 118, 255), width=3)          # the axis
     for i in range(3):
-        grow = ease_out((t - GROW_T[i]) / GROW_DUR)
+        x = clamp01((t - GROW_T[i]) / GROW_DUR[i])
+        grow = smooth(x)
         if grow <= 0:
             continue
         cx = GROUP_CX[i]
@@ -840,7 +950,7 @@ def chart_layer(t):
         if h >= 2:
             d.rounded_rectangle((cx - BAR_W / 2, BASE_Y - h, cx + BAR_W / 2 - 1, BASE_Y - 1),
                                 radius=min(14, h / 2), fill=LIME + (int(255 * dim),))
-        num, pad = text_sprite(bn(val), NUM_SIZE, LIME if val else SOFT, "bold", shadow=False)
+        num, pad = text_sprite(bn(round(val * x)), NUM_SIZE, LIME if val else SOFT, "bold", shadow=False)   # counts up as the bar grows
         put(layer, num, cx, BASE_Y - h - NUM_GAP - (num.height / 2 - pad), clamp01(grow * 1.6) * dim)   # the same gap under every number
         ly = BASE_Y + 20 + GROUP_LABELS[i].height / 2
         if i == 0:                                         # "পোস্ট ১" makes room for the check mark, which pops in beside it
@@ -855,60 +965,87 @@ def chart_layer(t):
         x0, x1 = GROUP_CX[0] - 125, GROUP_CX[0] + 125
         y0 = BASE_Y - BAR_MAX_H - NUM_GAP - _NUM_INK_H - 16
         y1 = BASE_Y + 20 + GROUP_LABELS[0].height + 18
-        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * FRAME_ALPHA * sel),), width=2)
-    ma = smooth((t - MOST_T) / 0.25) * (1 - smooth((t - NOTE_T) / 0.20))   # "সবচেয়ে বেশি" ...
+        tr = clamp01((t - BOOST_T) / RIPPLE_DUR) if t > BOOST_T else 0.0
+        lit = math.sin(math.pi * tr)                        # ... that lights up as the voice says "বুস্ট" ...
+        if t > DONE_T:                                      # ... and again as it says "করতাম"
+            lit = max(lit, math.sin(math.pi * clamp01((t - DONE_T) / DONE_DUR)))
+        d.rounded_rectangle((x0, y0, x1, y1), radius=30, outline=LIME + (int(255 * (FRAME_ALPHA + (1 - FRAME_ALPHA) * lit) * sel),),
+                            width=2 + round(3 * lit))
+        if 0 < tr < 1:                                      # ... and sends out a ripple
+            e = 8 + 34 * ease_out(tr)
+            d.rounded_rectangle((x0 - e, y0 - e, x1 + e, y1 + e), radius=30 + e, outline=LIME + (int(235 * (1 - tr)),), width=5)
+    ma = smooth((t - MOST_T) / 0.25) * (1 - smooth((t - NOTE_T + 0.10) / 0.14))   # "সবচেয়ে বেশি" leaves before the next pill arrives ...
     if ma > 0:
         put(layer, scaled(MOST_PILL, 0.8 + 0.2 * pop(clamp01((t - MOST_T) / 0.28))), GROUP_CX[0],
             PILL_Y + 12 * (1 - smooth((t - MOST_T) / 0.25)), ma)
     na = smooth((t - NOTE_T) / 0.3)                        # ... gives way to the 100 taka as the voice says "১০০" ...
     if na > 0:
         s = 0.8 + 0.2 * pop(clamp01((t - NOTE_T) / 0.3))
-        if t > BOOST_T:                                    # ... and pulses as it says "বুস্ট"
-            s *= 1 + 0.07 * math.sin(math.pi * clamp01((t - BOOST_T) / 0.4))
-        put(layer, scaled(BOOST_PILL, s), GROUP_CX[0], PILL_Y + 14 * (1 - na), na)
+        if t > BOOST_T:                                    # ... and swells as the voice says "বুস্ট" ...
+            s *= 1 + 0.08 * math.sin(math.pi * clamp01((t - BOOST_T) / 0.45))
+        s *= 1 + bump(t, DONE_T, dur=DONE_DUR, amp=0.07)   # ... and once more as it says "করতাম"
+        put(layer, scaled(shine(BOOST_PILL, (t - SHINE_T) / SHINE_DUR), s), GROUP_CX[0], PILL_Y + 14 * (1 - na), na)
     return layer
 
 
 def calc_layer(t):
-    """Before and after the boost: 4 orders leave ৳320; if the boost brings 3 more, 7 orders leave
-    ৳460 - ৳140 more. Then what this example does not count."""
+    """The calculation, in a half-height card with two parts. Part 1: before the boost 4 orders
+    leave ৳320, and the boost is assumed to bring 3 more orders. Part 2: after it 7 orders leave
+    ৳460, which is ৳140 more, and what this example does not count. Part 1 is wiped when the voice
+    has done with it."""
     layer, d = new_layer()
     d.rounded_rectangle((CALC_X, CALC_Y, CALC_X + CALC_W - 1, CALC_Y + CALC_H - 1), radius=34,
                         fill=PANEL + (255,), outline=EDGE + (255,), width=2)
-    ha = smooth((t - BEFORE_T) / 0.3)
-    put(layer, SAMPLE_STRIP, CX, ROW_Y["strip"], ha)      # the notice, as the voice says "ধরা যাক"
-    put(layer, CALC_TOP, CX, ROW_Y["price"], ha)
-    # Both headings are there from the start: the comparison is the frame, the numbers fill it in.
-    for x, (sprite, _pad) in ((COL_L, BEFORE_SPRITES[0]), (COL_R, AFTER_SPRITES[0])):
-        put(layer, sprite, x, ROW_Y["head"] + 16 * (1 - ha), ha)
-    d.line(CHEVRON, fill=EDGE + (int(255 * ha),), width=8, joint="curve")
-    for x, sprites, t0 in ((COL_L, BEFORE_SPRITES, BEFORE_T), (COL_R, AFTER_SPRITES, AFTER_T)):
+    put(layer, CALC_TOP, CX, CALC_TOP_Y)                  # the price line, above the card
+    put(layer, SAMPLE_STRIP, CX, ROW_Y["notice"])         # the notice stays through both parts
+    p1 = 1 - smooth((t - WIPE_T) / WIPE_DUR)              # part 1 is wiped ...
+    if p1 > 0:
+        dx = -70 * (1 - p1)
+        a = smooth((t - BEFORE_T) / 0.26)
+        put(layer, BEFORE_SPRITES[0][0], COL_L + dx, ROW_Y["head"] + 14 * (1 - a), a * p1)
         for k in (1, 2, 3):
-            a = smooth((t - t0 - COLUMN_STAGGER[k]) / 0.28)
+            a = smooth((t - BEFORE_T - COLUMN_STAGGER[0][k]) / 0.26)
             if a <= 0:
                 continue
-            sprite, _pad = sprites[k]
-            s = 1 + (0.10 * math.sin(math.pi * clamp01((t - t0 - COLUMN_STAGGER[k]) / 0.34)) if k == 2 else 0.0)   # what is left pops
-            put(layer, scaled(sprite, s), x, ROW_Y[COLUMN_ROWS[k - 1]] + 16 * (1 - a), a)
-    ba = smooth((t - BRIDGE_T) / 0.3)                      # what the boost is assumed to bring
-    if ba > 0:
-        y = ROW_Y["bridge"] + 14 * (1 - ba)
-        d.rounded_rectangle((X0 + 30, y - BRIDGE_H / 2, X1 - 30, y + BRIDGE_H / 2), radius=BRIDGE_H // 2,
-                            fill=(40, 60, 30, int(255 * ba)))
-        s = 1 + bump(t, BRIDGE_BUMP_T, dur=0.6, amp=0.06)
-        put(layer, scaled(BRIDGE_NOTE, (0.8 + 0.2 * pop(clamp01((t - BRIDGE_T) / 0.3))) * s),
-            CX + (BRIDGE_NOTE_X - CX) * s, y, ba)
-        put(layer, scaled(BRIDGE_TEXT, s), CX + (BRIDGE_TEXT_CX - CX) * s, y, ba)
-        d.line(CHEVRON, fill=LIME + (int(255 * ba),), width=8, joint="curve")
-    a = smooth((t - BANNER_T) / 0.28)                      # ৳140 more
-    if a > 0:
-        s = (0.8 + 0.2 * pop(clamp01((t - BANNER_T) / 0.32))) * (1 + bump(t, BANNER_PULSE_T, dur=0.45, amp=0.08))
-        s *= 1 + 0.02 * math.sin(math.tau * (t - BANNER_T) / 1.1)   # it breathes while the card is held, like the button at the end
-        put(layer, scaled(BANNER, s), CX, ROW_Y["banner"] + 14 * (1 - a), a)
+            sprite, _pad = BEFORE_SPRITES[k]
+            s = 1 + (0.10 * math.sin(math.pi * clamp01((t - BEFORE_T - COLUMN_STAGGER[0][k]) / 0.34)) if k == 2 else 0.0)   # what is left pops
+            put(layer, scaled(sprite, s), COL_L + dx, ROW_Y[COLUMN_ROWS[k - 1]] + 14 * (1 - a), a * p1)
+        ba = smooth((t - BRIDGE_T) / 0.3)                  # what the boost is assumed to bring
+        if ba > 0:
+            d.rounded_rectangle((BRIDGE_BOX[0] + dx, BRIDGE_BOX[1], BRIDGE_BOX[2] + dx, BRIDGE_BOX[3]), radius=28,
+                                fill=(40, 60, 30, int(255 * ba * p1)))
+            s = (0.8 + 0.2 * pop(clamp01((t - BRIDGE_T) / 0.3))) * (1 + bump(t, BRIDGE2_T - 0.36, dur=0.36, amp=0.07))   # it swells again before line 2
+            put(layer, scaled(BRIDGE_NOTE, s), BRIDGE_NOTE_X + dx, BRIDGE_NOTE_Y, ba * p1)
+            put(layer, scaled(BRIDGE_T1, s), BRIDGE_T1_X + dx + _t1_off * (1 - s), BRIDGE_T1_Y, ba * p1)
+            b2 = smooth((t - BRIDGE2_T) / 0.26)
+            if b2 > 0:                                    # "আরও ৩টি অর্ডার", a moment later
+                s2 = (0.8 + 0.2 * pop(clamp01((t - BRIDGE2_T) / 0.28))) * (1 + bump(t, BRIDGE2_T + 0.22, dur=0.30, amp=0.05))   # it settles as the orders come
+                put(layer, scaled(BRIDGE_L2, s2), BRIDGE_L2_X + dx + _l2_off * (1 - s2), BRIDGE_L2_Y, b2 * p1)
+            for i in range(3):                            # the three orders, one after the other
+                k = clamp01((t - BAGS_T[i]) / 0.21)
+                if k > 0:
+                    hop = math.sin(math.pi * clamp01((t - BAGS_HOP_T[i]) / BAGS_HOP_DUR)) if t > BAGS_HOP_T[i] else 0.0
+                    put(layer, scaled(BAG_ICON, 0.6 + 0.4 * pop(k)), COL_R + dx + (i - 1) * BAG_GAP, BAGS_Y - 14 * hop, clamp01(k * 3) * p1)
+    p2 = smooth((t - PART2_T) / 0.26)                      # ... and part 2 comes in
+    if p2 > 0:
+        dx = 70 * (1 - p2)
+        a = smooth((t - AFTER_T) / 0.24)
+        put(layer, AFTER_SPRITES[0][0], COL_L + dx, ROW_Y["head"] + 14 * (1 - a), a)
+        for k in (1, 2, 3):
+            a = smooth((t - AFTER_T - COLUMN_STAGGER[1][k]) / 0.24)
+            if a <= 0:
+                continue
+            sprite, _pad = AFTER_SPRITES[k]
+            s = 1 + (0.10 * math.sin(math.pi * clamp01((t - AFTER_T - COLUMN_STAGGER[1][k]) / 0.34)) if k == 2 else 0.0)
+            put(layer, scaled(sprite, s), COL_L + dx, ROW_Y[COLUMN_ROWS[k - 1]] + 14 * (1 - a), a)
+        a = smooth((t - BANNER_T) / 0.26)                  # ৳140 more
+        if a > 0:
+            s = (0.8 + 0.2 * pop(clamp01((t - BANNER_T) / 0.32))) * (1 + bump(t, BANNER_PULSE_T, dur=0.60, amp=0.08))
+            put(layer, scaled(shine(BANNER, (t - BANNER_SHINE_T) / BANNER_SHINE_DUR), s), COL_R + dx, ROW_MID + 12 * (1 - a), a)
     fa = smooth((t - FOOT_T) / 0.3)                        # the costs that this example does not count
     if fa > 0:
-        put(layer, FOOT_ICON, FOOT_ICON_X, ROW_Y["foot"], fa)
-        put(layer, FOOT_TEXT, FOOT_TEXT_CX, ROW_Y["foot"], fa)
+        put(layer, FOOT_ICON, FOOT_ICON_X, FOOT_Y, fa)
+        put(layer, FOOT_TEXT, FOOT_TEXT_CX, FOOT_Y, fa)
     return layer
 
 
@@ -916,7 +1053,8 @@ def scene_boost(t, shots):
     """“শুধু বেশি অর্ডার আসা পোস্টেই ১০০ টাকা দিয়ে বুস্ট করতাম। ধরা যাক, বুস্টে আরও তিনটি অর্ডার এলে ১৪০ টাকা বেশি থাকে।”
     - step 1: the three posts go out one by one and their confirmed orders rise as bars (sample
     numbers); step 2: the one with the most orders is picked and the 100 taka goes to it; step 3:
-    the chart leaves and a sample calculation compares what is left before and after the boost."""
+    the chart leaves and a sample calculation, in a half-height card, shows first what there is
+    before the boost and then what there is after it."""
     img = background(t, "boost")
     ca = 1 - smooth((t - CALC_T) / 0.28)                      # the chart leaves as the calculation comes
     if ca > 0:
@@ -926,8 +1064,8 @@ def scene_boost(t, shots):
         img.alpha_composite(faded(chart_layer(t), ca), (0, -round(50 * (1 - ca))))
     ka = smooth((t - CALC_T - 0.08) / 0.32)
     if ka > 0:
-        put(img, SELECTED_LABEL, X0 + SELECTED_LABEL.width / 2, TITLE_Y, ka)                      # the same post as in the chart
-        put(img, CALC_TITLE, X0 + SELECTED_LABEL.width + 20 - _CALC_TITLE_PAD + CALC_TITLE.width / 2, TITLE_Y, ka)
+        put(img, SELECTED_LABEL, X0 + SELECTED_LABEL.width / 2, CALC_TITLE_Y, ka)                # the same post as in the chart
+        put(img, CALC_TITLE, X0 + SELECTED_LABEL.width + 20 - _CALC_TITLE_PAD + CALC_TITLE.width / 2, CALC_TITLE_Y, ka)
         img.alpha_composite(faded(calc_layer(t), ka), (0, round(50 * (1 - ka))))
 
     k = smooth(t / DISSOLVE_T)                                # ... out of the last frame of the screen scene
@@ -936,7 +1074,7 @@ def scene_boost(t, shots):
     return img
 
 
-# ----------------------------------------------------------------------------- ask (16.4-21.0 s)
+# ----------------------------------------------------------------------------- ask (16.8-21.4 s)
 ASK_SCALE = 0.88                       # the hook's own "১০০ টাকা?" at 88 %, so that the end card can grow back into it
 ASK_BIG_Y, ASK_Q_Y = 395, 575
 ASK_Q = text_sprite("তুমি কোনটা করতে?", 104, WHITE, "semibold")[0]
@@ -999,9 +1137,7 @@ def scene_ask(t):
     s = lerp(ASK_SCALE, 1.0, k_move)
     big_y = lerp(ASK_BIG_Y, BIG_Y + HEAD_RISE, k_move)
     a = ease_out(t / 0.25)                                  # the 100 taka is whole on the first frame; it only settles
-    put(img, scaled(HOOK_BIG, s), BIG_CX, big_y + 24 * (1 - a))
-    put(img, rotated(scaled(HOOK_MARK, s), 3 * math.sin(math.tau * t / 1.3) * (1 - k_move)),
-        BIG_CX + (BIG_MARK_CX - BIG_CX) * s, big_y + (BIG_MARK_CY - BIG_Y) * s + 24 * (1 - a))
+    put_big(img, s, big_y + 24 * (1 - a), 3 * math.sin(math.tau * t / 1.3) * (1 - k_move))
     la = 0.80 * smooth((t - LOOP_T0 - 0.24) / (LOOP_LAST - LOOP_T0 - 0.24))
     if la > 0:                                              # the hook's first line comes down with the 100 taka, above it
         put(img, HOOK_L1, CX, big_y - (BIG_Y - L1_Y), la)   # ... at the opacity the hook starts with
@@ -1019,7 +1155,7 @@ def scene_ask(t):
     k = clamp01((t - ASK_BTN_T) / 0.32)                    # the button
     if k > 0:
         pulse = (1 + bump(t, ASK_BTN_T + 0.34, dur=0.40, amp=0.10) + bump(t, ASK_BTN_PULSE_T, dur=0.40, amp=0.08)
-                 + 0.02 * math.sin(math.tau * t / 1.1))
+                 + bump(t, ASK_BTN_PULSE_T + 0.42, dur=0.40, amp=0.08))
         cta = ASK_CTA[1 + int(t * 3.2) % 3]                # the dots in the bubble take turns
         put(img, scaled(cta, (0.7 + 0.3 * pop(k)) * pulse), CX, ASK_CTA_Y + 24 * (1 - smooth(k)), clamp01(k * 3) * stay)
         tr = (t - ASK_BTN_T) / 0.5                         # a tap on the button
@@ -1052,8 +1188,8 @@ def draw_caption(img, text, cy=CAPTION_CY, alpha=1.0):
 # voice reaches it. The hook and the closing question need none: their text is on screen.
 CAPTIONS = {
     "screen": ((-1.0, "আগে AI দিয়ে ফ্রি পোস্ট করে"), (VOICE_T["screen"][0] + 2.28, "পরীক্ষা করতাম।")),
-    "boost": ((-1.0, "শুধু বেশি অর্ডার আসা পোস্টেই"), (VOICE_T["boost"][0] + 2.02, "১০০ টাকা দিয়ে বুস্ট করতাম।"),
-              (VOICE_T["boost"][1], "ধরা যাক, বুস্টে আরও তিনটি অর্ডার এলে"), (VOICE_T["boost"][1] + 3.12, "১৪০ টাকা বেশি থাকে।")),
+    "boost": ((-1.0, "শুধু বেশি অর্ডার আসা পোস্টেই"), (VOICE_T["boost"][0] + 1.42, "১০০ টাকা দিয়ে বুস্ট করতাম।"),
+              (VOICE_T["boost"][1], "ধরা যাক, বুস্টে আরও তিনটি অর্ডার এলে"), (VOICE_T["boost"][1] + 3.10, "১৪০ টাকা বেশি থাকে।")),
 }
 
 
@@ -1126,7 +1262,7 @@ def encode(frame_iter, output: Path):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--only-2d", action="store_true", help="Render only the 2D scenes, without captions.")
-    p.add_argument("--only-hook", action="store_true", help="Render only the 3.2 s hook.")
+    p.add_argument("--only-hook", action="store_true", help="Render only the 4.6 s hook.")
     p.add_argument("--output", type=Path, default=None)
     args = p.parse_args()
     out_dir = ROOT.parent / "outputs"

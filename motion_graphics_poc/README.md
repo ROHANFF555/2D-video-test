@@ -34,10 +34,10 @@ The current no-voice MP4 has timed Bengali captions representing the supplied re
 
 A high-contrast cold-open poses “১ পণ্য / ফ্রি AI → ৩টি হুক?”, then explicitly shows the AI prompt for a handmade notebook and three buyer angles. The next scene is labelled as AI draft hooks and displays the sample copy for gift, journaling and task-list audiences. The narration script and on-screen captions use the same sequence and wording. The final prompt “আপনার পণ্য কী? কমেন্টে বলুন।” invites a specific comment and the closing artwork echoes the first frame for a soft loop. The sample copy is illustrative, not a claim of sales results.
 
-## The 100-taka Short (21.0 s, with voice)
+## The 100-taka Short (21.4 s, with voice)
 
 `render_100taka.py` renders the "১০০ টাকা" Short: 1080x1920, 30 fps, H.264 at 8 Mbps, four scenes
-(hook, screen, boost, ask; 3.2, 3.3, 9.9 and 4.6 s) with burned-in Bengali captions.
+(hook, screen, boost, ask; 4.6, 3.3, 8.9 and 4.6 s) with burned-in Bengali captions.
 `mix_100taka_tts.py` adds the six
 `voice-02` lines and a music bed, ducks the music under the voice and normalises the mix to -14 LUFS.
 
@@ -52,15 +52,57 @@ From the repository root:
 Scene lengths, the start of every voice line and the longest pause kept inside each line live in
 `timeline.py`, which both scripts read.
 `make_music.py` synthesizes the three beds in `assets/music/`; each is written for whole bars
-up to `MUSIC_HIT` (20.45 s) and rings out to `DURATION` (21.0 s). `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
+up to `MUSIC_HIT` (20.85 s) and rings out to `DURATION` (21.4 s). `crop_screen.py` cuts the prompt out of the user's AI-chat screenshot and applies the two
 retouches described below. The MP4s in `outputs/` are not checked into Git.
 
 ### What the video shows, and where it comes from
 
-#### The twenty-third pass (2026-12-11): the cut as it is now
+#### The twenty-fourth to twenty-sixth passes (2026-12-11): the cut as it is now
+
+The user's review of the twenty-third pass (a Bengali message with a screenshot of the
+calculation card) asked for four things. The video is 21.4 s long again and has the same six
+`voice-02` lines; line 1 is a new take.
+
+- **The first voice line says the whole question.** "ডিজিটাল মার্কেটিংয়ে ১০০ টাকা? কী করবে?"
+  (`outputs/tts100_hook_q.mp3`, 3.00 s after trimming), so the hook is 4.6 s. The headline
+  "১০০ টাকা?" is whole on the first frame and moves up while the voice says "ডিজিটাল মার্কেটিংয়ে";
+  "কী করবে?" follows word by word (2.4-3.0 s) and the three options as chips. The twist
+  "এখনই খরচ করতাম না" appears in its place at 3.07 s, word by word as it is spoken, and stays to
+  the last frame of the hook. The 2-3 s hook asked for in the third review cannot hold with this
+  line: the question ends at 3.03 s and the twist at 4.52 s.
+- **The line under the three options is not wiped away.** The review said that the line under
+  "১ বুস্ট / ২ পোস্ট / ৩ অ্যাড" was "নিচ দিয়ে মুছে গেছে". That line is the twist; it used to vanish
+  when the hook cut to the screen scene. It now stays where it is until the hook ends, and it
+  does not slide in from below either.
+- **The calculation card is shown half at a time.** Part 1 (12.0-14.6 s): "বুস্টের আগে", 4 orders,
+  ৳320 (৮০০ − ৪৮০), and the assumption "১০০ টাকা বুস্টে আরও ৩টি অর্ডার" with three bag icons. When the
+  voice has done with it, part 1 is wiped (14.6-14.8 s) and part 2 comes in (14.8-16.8 s):
+  "বুস্টের পরে", 7 orders, ৳460 (১৪০০ − ৮৪০ − ১০০), the banner "৳১৪০ বেশি" and the note
+  "প্যাকেজিং ও ডেলিভারির খরচ বাদ". The card is half as tall as before (400 px instead of 810 px).
+  The screenshot showed the card of an older cut; the chart was the other card that could have
+  been meant, and the user has not said which.
+- **No still parts.** The review: where there is voice something must be shown, "স্থির রাখা যাবে না".
+  A frame-by-frame scan of the rendered MP4 (fewer than 60 px changing by more than 12 levels
+  between consecutive frames, three thresholds) finds no stretch of 0.3 s or more without change;
+  the longest stretch with almost no change is two frames (0.07 s). Every word of the voice now
+  has something moving on screen while it is spoken: the headline swells on "১০০ টাকা", the twist
+  lights up word by word, the three posts arrive on "পোস্ট করে" and are looked at in turn on
+  "পরীক্ষা করতাম", the chart's numbers count up, its pill swells and its frame ripples on "বুস্ট"
+  and once more on "করতাম", the three assumed orders pop in on "তিনটি" and hop on "অর্ডার", and a
+  light sweeps over "৳১৪০ বেশি" before it swells on "বেশি". The card no longer waits after the
+  voice has finished.
+- **Text.** No text is smaller than 40 px (248 calls, 81 unique, none shrunk to fit), measured on
+  sample frames rendered by the script.
+- **Voice.** Line 1 is the new take `tts100_hook_q.mp3`; the other five lines are unchanged
+  (`tts100_hook_twist.mp3`, `tts100_line4.mp3`, `tts100_boost_pick.mp3`, `tts100_boost_calc.mp3`,
+  `tts100_line7.mp3`). `tts100_line1.mp3` is no longer used and stays in `outputs/`. The files
+  have been measured, not listened to; the word times the motion is tied to were read from the
+  sound's bursts and are not confirmed by ear.
+
+#### The twenty-third pass (2026-12-11): the previous cut
 
 The third "claude ai" review of the twenty-second pass (21.4 s) asked for five things, and the user
-asked for all of them at once. The video is now 21.0 s long and has six voice lines.
+asked for all of them at once. The video became 21.0 s long and has six voice lines.
 
 - **Hook (0-3.2 s), 3.2 s instead of 6 s.** "১০০ টাকা?" is whole on the first frame, "কী করবে?"
   follows word by word (0.86-1.04 s) and the three options as chips (1.10-1.30 s), so the question
